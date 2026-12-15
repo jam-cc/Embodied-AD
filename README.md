@@ -39,6 +39,7 @@ A robot may only see a subtle defect from a few reachable poses. Embodied-AD stu
 The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) includes checkpoints for `bag0`, `bottle3`, and `bowl5`.
 
 ## Documentation
+Project code and project-trained weights use the [MIT License](LICENSE). See [third-party terms](THIRD_PARTY_NOTICES.md) for other components.
 
 [Reproduce a result](docs/REPRODUCE.md) · [Inference and calibration](GUIDE.md) · [Model scope](MODELS.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 

@@ -1,10 +1,12 @@
-# Source and model provenance
+# Licensing and provenance
 
-- The conditioned detector and hull/GS integration are extracted/adapted from this research project's implementation. No new general redistribution license is assigned to the project's own code or trained checkpoints by this handoff package.
-- `roboiad/vendor/dinov2/` retains the upstream Meta/Facebook copyright and Apache-2.0 source notices. Upstream: https://github.com/facebookresearch/dinov2 . The bundled backbone is `dinov2_vitb14_reg4_pretrain.pth`; original model source URL: https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_reg4_pretrain.pth . It was copied from the existing local cache, not redownloaded or retrained.
-- `roboiad/decoder/vision_transformer.py` retains its Facebook Apache-2.0 header and original DINO/timm attribution. Related decoder helper source comes from the project's local Dinomaly2 checkout: https://github.com/guojiajeremy/Dinomaly2 . The accompanying Apache-2.0 text is retained under `licenses/Apache-2.0.txt`; source-level notices are preserved.
-- `gsplat`, PyTorch, torchvision, NumPy, SciPy, OpenCV, Pillow, matplotlib and plyfile are installed dependencies; their packages and licenses are not replaced by this source bundle.
-- Three category detectors and twelve GS templates are this project's hull-initialized experiment artifacts, with their initialization metadata retained under `models/`. They were not trained on real robot captures.
-- Images and masks are small research-project synthetic fixtures from RoboIAD-40. They are included for development testing; this package is not a complete dataset release.
+The project's own code and project-trained `hull-v1` detector and Gaussian-reference weights are available under the [MIT License](LICENSE). Third-party components and dataset assets retain their respective terms.
 
-Consult the preserved source notices and upstream model/dependency terms when redistributing those components. This document records provenance, not a substitute license for upstream assets.
+| Component | Terms and provenance |
+| --- | --- |
+| DINOv2 source and ViT-B/14 register backbone | Apache-2.0. The vendored source retains the Meta notices. The release includes the [upstream backbone file](https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_reg4_pretrain.pth). See [DINOv2](https://github.com/facebookresearch/dinov2). |
+| Decoder source derived from Dinomaly2 | Apache-2.0 as stated in the [Dinomaly2 README](https://github.com/guojiajeremy/Dinomaly2). The vendored decoder retains applicable Meta and DINO/timm attributions. See [the bundled Apache-2.0 text](licenses/Apache-2.0.txt). |
+| Dataset and visual fixtures | The RoboIAD-40 fixtures and website previews illustrate synthetic benchmark captures or derived geometry. See the [dataset card](https://huggingface.co/datasets/jiang-cc/RoboIAD-40) for asset provenance. The project's MIT grant does not change upstream dataset or asset terms. |
+| Installed dependencies | PyTorch, torchvision, gsplat, NumPy, SciPy, OpenCV, Pillow, matplotlib, plyfile and SAPIEN retain the terms of their respective distributions. |
+
+The project does not bundle SAM3 model weights. The three project-trained detectors and twelve Gaussian references use synthetic normal images. Initialization metadata is included with their model files.
