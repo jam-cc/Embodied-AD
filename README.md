@@ -8,8 +8,8 @@ This repository contains a known-pose anomaly detector, visual-hull reconstructi
 
 | Component | Location | Coverage |
 | --- | --- | --- |
-| RGB, poses, anomalies and training foreground masks | [Hugging Face dataset RoboIAD-40](https://huggingface.co/datasets/jiang-cc/RoboIAD-40) | 40 categories |
-| Online SAPIEN renderer and scene assets | [Hugging Face dataset RoboIAD-40-Sim](https://huggingface.co/datasets/jiang-cc/RoboIAD-40-Sim) | 40 categories |
+| RGB, poses, anomalies and training foreground masks | [RoboIAD-40 offline](https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/offline) | 40 categories |
+| Online SAPIEN renderer and scene assets | [RoboIAD-40 online](https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/online) | 40 categories |
 | Source, tests and small fixtures | This repository | 6 scored examples |
 | Detector, four 3DGS templates per category and DINOv2 backbone | GitHub Release asset `roboiad-hull-v1.tar` | bag0, bottle3, bowl5 |
 
@@ -36,11 +36,11 @@ Each case supplies an RGB image, product foreground, camera matrix and OpenCV re
 
 ## Run an online episode
 
-Follow the simulator README to install SAPIEN and supply the Panda URDF. Extract `geometry/bag0.tar.gz` under the simulator's `objects/` directory. Extract `shards/bag0.tar` into the repository's `data/` directory. The runner reads camera geometry and the instance list from this shard. It acquires new RGB observations through SAPIEN. The simulator provides product silhouettes.
+Follow the simulator README to install SAPIEN and supply the Panda URDF. Extract `online/geometry/bag0.tar.gz` into the simulator's `online/objects/` directory. Extract `offline/shards/bag0.tar` into the GitHub checkout's `data/` directory. The runner reads camera geometry and the instance list from this shard. It acquires new RGB observations through SAPIEN. The simulator provides product silhouettes.
 
 ```bash
 python -m pip install -r requirements-online.txt
-export PYTHONPATH=/path/to/RoboIAD-40-Sim
+export PYTHONPATH=/path/to/RoboIAD-40/online
 export ROBOIAD_DATA="$PWD/data"
 CUDA_VISIBLE_DEVICES=0 RENDER_GPU=0 python free_explore.py --cls bag0 --spp 4 --limit 1
 ```
@@ -49,7 +49,7 @@ Use the default 48 samples per pixel and omit `--limit` for all test instances i
 
 ## Train from normal data
 
-Extract `foreground/bag0.tar` into the same `data/` directory. Use a separate model directory to preserve the downloaded checkpoints. The example uses SH degree 1 for bag0. See `hull_sh_degrees.json` for other categories.
+Extract `offline/foreground/bag0.tar` into the same `data/` directory. Use a separate model directory to preserve the downloaded checkpoints. The example uses SH degree 1 for bag0. See `hull_sh_degrees.json` for other categories.
 
 ```bash
 python scripts/prepare_category.py data/bag0
