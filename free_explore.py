@@ -29,9 +29,9 @@ Per class:
                 online views (T21 ladder, pull=0), per-pose ONLINE null
                 (instance-specific poses -> null must be shot online; batched
                 per template, wall measured and amortized per instance).
-  4. FUSE     : score = max z over all calibrated views (explore + refine).
-                z-domain readout: no cached scores exist to fuse with, and the
-                cache-domain mapping z*sd+mu is monotone -> AUROC identical.
+  4. READOUT : replace the suspect coverage score with the median of that
+                score and calibrated refinement scores. Return the maximum
+                over the coverage views after replacement.
 Timing: measured wall clocks for every render+score + angular motion model
 (0.6 rad/s, greedy NN tour) -- identical model to the menu (T32) account.
 
@@ -49,6 +49,7 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 from gsplat import rasterization
 from roboiad import model as RD
 from roboiad.runtime import Inspector
+from roboiad.readout import active_readout
 from roboiad.metrics import cal_anomaly_maps, get_gaussian_kernel
 from roboiad.geometry import shared_crop as fixbox_union, crop_rect
 import sapien_online as SO
@@ -633,15 +634,17 @@ def main():
 
     # ---- 6. fuse + metrics
     y = np.array([r["label"] for r in res])
-    fused_z, fused_raw, nviews = [], [], []
+    fused_z, naive_z, fused_raw, nviews = [], [], [], []
     for r in res:
-        zs = [v["z"] for v in r["views"] if "z" in v]
-        rs = [v["s_raw"] for v in r["views"]]
-        fused_z.append(max(zs) if zs else np.nan)
-        fused_raw.append(max(rs) if rs else np.nan)
+        verified, naive = active_readout(r["views"], r.get("best_pose"))
+        raw = [v["s_raw"] for v in r["views"]]
+        fused_z.append(np.nan if verified is None else verified)
+        naive_z.append(np.nan if naive is None else naive)
+        fused_raw.append(max(raw) if raw else np.nan)
         nviews.append(len(r["views"]))
-        r["fused_z"] = round(float(fused_z[-1]), 3) if zs else None
-    fused_z = np.array(fused_z); fused_raw = np.array(fused_raw)
+        r["fused_z"] = verified
+        r["naive_max_z"] = naive
+    fused_z, naive_z, fused_raw = (np.asarray(scores) for scores in (fused_z, naive_z, fused_raw))
 
     def safe_auc(ss):
         m = ~np.isnan(ss)
@@ -674,7 +677,8 @@ def main():
            "cov": round(cov, 4), "n_coverable": ncov,
            "sel_azel": [[round(float(np.degrees(np.arctan2(dirs[j][1], dirs[j][0]))), 1),
                          round(float(np.degrees(np.arcsin(dirs[j][2]))), 1)] for j in sel],
-           "auc_fused_z": round(auc_z, 4), "auc_fused_raw": round(auc_raw, 4),
+           "auc_fused_z": round(auc_z, 4), "auc_naive_max_z": round(safe_auc(naive_z), 4),
+           "auc_fused_raw": round(auc_raw, 4),
            "auc_explore_only_z": round(auc_z_explore, 4),
            "mean_views": round(float(np.mean(nviews)), 1),
            "mean_ik_fail_explore": round(float(np.mean([r["ik_fail_explore"] for r in res])), 2),
