@@ -32,8 +32,8 @@ Per class:
   4. READOUT : replace the suspect coverage score with the median of that
                 score and calibrated refinement scores. Return the maximum
                 over the coverage views after replacement.
-Timing: measured wall clocks for every render+score + angular motion model
-(0.6 rad/s, greedy NN tour) -- identical model to the menu (T32) account.
+Timing: 0.1 s per capture, 0.3 s per inference, and travel at 2.0 rad/s.
+Measured render-and-score times are reported separately.
 
 CAUSAL: pool + set-cover + class-null use only train-side assets (template
 meshes/GS) and camera GEOMETRY of the rig; per-instance decisions (v_best,
@@ -50,6 +50,7 @@ from gsplat import rasterization
 from roboiad import model as RD
 from roboiad.runtime import Inspector
 from roboiad.readout import active_readout
+from roboiad.timing import ANG_SPEED, T_CAPTURE, T_INFER, modeled_inspection_time
 from roboiad.metrics import cal_anomaly_maps, get_gaussian_kernel
 from roboiad.geometry import shared_crop as fixbox_union, crop_rect
 import sapien_online as SO
@@ -81,7 +82,6 @@ def gt_canon(gtc, size=56):
     g = _T.CenterCrop(RD.CROP)(_T.Resize(RD.IMAGE_SIZE)(gtc.convert("L")))
     return (cv2.resize(np.asarray(g), (size, size)) > 40).astype(np.uint8)
 
-ANG_SPEED = 0.6                      # rad/s arm angular speed (same as T32 account)
 SD_FLOOR = 0.005                     # posenull sd floor (online_refine convention)
 DEFL = [12., 18., 24., 8., 30.]      # refine deflection ladder (T21, first rung 12 deg)
 SLOTS = [(+1., DEFL), (-1., DEFL)]
@@ -580,8 +580,8 @@ def main():
                 if not got:
                     rec.setdefault("ik_fail_sides", []).append(int(sgn * ladder[0]))
         rec["t_refine_wall"] = round(t_ref, 2)
-        rec["motion_explore_s"] = round(motion_explore / ANG_SPEED, 2)
-        rec["motion_refine_s"] = round(motion_ref, 2)
+        rec["motion_explore_s"] = motion_explore / ANG_SPEED
+        rec["motion_refine_s"] = motion_ref
         res.append(rec)
         print(f"[{i+1}/{N}] {insts[i]:24s} explore_z_max={max(zs) if zs else float('nan'):.2f} "
               f"nview={len(rec['views'])} t_exp={rec['t_explore_wall']}s "
@@ -665,9 +665,9 @@ def main():
     t_null_pi = t_nullpass / N
     t_meas = [r["motion_explore_s"] + r["t_explore_wall"] + r["motion_refine_s"]
               + r["t_refine_wall"] + t_null_pi for r in res]
-    # 0.8 s/view shot+infer model account (apples-to-apples with the T32 menu account)
-    t_model = [r["motion_explore_s"] + (Kx - r["ik_fail_explore"]) * 0.8
-               + r["motion_refine_s"] + r["t_refine_wall"] + t_null_pi for r in res]
+    t_model = [modeled_inspection_time(
+        len(r["views"]), (r["motion_explore_s"] + r["motion_refine_s"]) * ANG_SPEED, t_null_pi)
+        for r in res]
     # counterfactual: explore null shot per instance instead of per class
     t_cf_extra = len(tmpl_ids) * Kx * per_null_sample
 
@@ -684,7 +684,9 @@ def main():
            "mean_ik_fail_explore": round(float(np.mean([r["ik_fail_explore"] for r in res])), 2),
            "n_ik_fail_sides": int(sum(len(r.get("ik_fail_sides", [])) for r in res)),
            "t_measured_pi": round(float(np.mean(t_meas)), 1),
-           "t_model08_pi": round(float(np.mean(t_model)), 1),
+           "t_paper_model_pi": round(float(np.mean(t_model)), 1),
+           "timing_model": {"capture_s_per_view": T_CAPTURE, "inference_s_per_view": T_INFER,
+                            "angular_speed_rad_s": ANG_SPEED},
            "t_breakdown_pi": {
                "motion_explore": round(motion_explore / ANG_SPEED, 2),
                "explore_wall": round(float(np.mean([r["t_explore_wall"] for r in res])), 1),
