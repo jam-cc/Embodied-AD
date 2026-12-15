@@ -2,7 +2,7 @@
 
 Industrial Anomaly Detection through Robotic View Acquisition
 
-This repository contains a known-pose anomaly detector, visual-hull reconstruction, Gaussian reference rendering, detector training and a continuous-view inspection policy for RoboIAD-40. See the [Chinese usage guide](GUIDE.zh.md) for calibration, inference and adaptation.
+This repository contains a known-pose anomaly detector, visual-hull reconstruction, Gaussian reference rendering, detector training and a continuous-view inspection policy for RoboIAD-40. See the [model usage guide](GUIDE.md) for calibration, inference and adaptation.
 
 ## Release contents
 
