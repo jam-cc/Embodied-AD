@@ -10,23 +10,30 @@
   <sub>Southern University of Science and Technology &nbsp;·&nbsp; Spatialtemporal AI &nbsp;·&nbsp; Anhui Institute of Optics and Fine Mechanics, Chinese Academy of Sciences</sub>
 </p>
 
+<!-- TODO: Replace the AAAI 2027 paper and arXiv placeholders with author-confirmed links. -->
 <p align="center">
-  <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40"><strong>Benchmark &amp; Simulator</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1"><strong>Model Weights</strong></a>
-  &nbsp;·&nbsp;
-  <a href="docs/site/"><strong>Project Page</strong></a>
-  &nbsp;·&nbsp;
-  <a href="GUIDE.md"><strong>Usage Guide</strong></a>
+  <img alt="Paper link pending" src="https://img.shields.io/badge/AAAI%202027-Paper%20link%20TBD-303E51">
+  <img alt="arXiv link pending" src="https://img.shields.io/badge/arXiv-Link%20TBD-B31B1B">
+  <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40"><img alt="RoboIAD-40 on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-RoboIAD--40-FFD21E"></a>
+  <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1"><img alt="Demo model release" src="https://img.shields.io/badge/Release-hull--v1-345D82"></a>
+  <a href="LICENSE"><img alt="Project code and weights MIT license" src="https://img.shields.io/badge/License-MIT-35765F"></a>
+  <a href="docs/site/"><img alt="Interactive project page source" src="https://img.shields.io/badge/Project-Page-345D82"></a>
 </p>
 
-![The RoboIAD-40 SAPIEN cell and two views of the same vase, with its defect occluded in view 00 and visible in view 32](docs/figures/embodied-ad-teaser.png)
+**Where should the robot look next?** Embodied-AD studies how a robot acquires views and detects subtle defects using the evidence it has gathered so far.
 
-## Where should the robot look next?
+**0.919 object AUROC · 15.1 views · 2.44× modeled speedup**
+*Paper results on the 40-category online benchmark. Demo checkpoint coverage is described below.*
 
-A robot may only see a subtle defect from a few reachable poses. Embodied-AD studies detection and camera acquisition in a closed loop, using only evidence acquired so far.
+## Method
 
-**Explore the visual examples.** The [project-page source](docs/site/) includes an interactive recorded-view browser, a 3D defect explorer with 48 recorded camera directions, and a replay of an actual SAPIEN smoke test. Open `docs/site/index.html` in a browser.
+![Normal Gaussian references are reconstructed from calibrated training views and rendered at the query pose; conditioned feature reconstruction highlights defects](docs/figures/pose-conditioned-method.png)
+
+Embodied-AD conditions feature reconstruction on normal Gaussian references rendered at the query pose. In online inspection it covers reachable views, then uses follow-up observations to verify the most suspicious coverage view before scoring the object.
+
+![SAPIEN inspection cell and two views of the same defective vase](docs/figures/embodied-ad-teaser.png)
+
+Open `docs/site/index.html` for the interactive project page with recorded views, 3D geometry and an online replay.
 
 ## RoboIAD-40
 
@@ -38,9 +45,37 @@ A robot may only see a subtle defect from a few reachable poses. Embodied-AD stu
 
 The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) includes checkpoints for `bag0`, `bottle3`, and `bowl5`. The release supports known-pose inference. The passive pose-registration module used in the paper is outside this release.
 
+## Results
+
+### Offline RoboIAD-40
+
+| Method | Obj. AUROC | Img. AUROC | Pix. AP |
+| --- | ---: | ---: | ---: |
+| Dinomaly2 | 0.850 | 0.718 | 0.461 |
+| PatchCore | 0.754 | 0.649 | 0.180 |
+| Embodied-AD (passive) | **0.899** | **0.749** | **0.530** |
+
+### Online acquisition
+
+| Strategy | Obj. AUROC | Pix. AP | Views | Modeled time |
+| --- | ---: | ---: | ---: | ---: |
+| Passive, full acquisition | 0.892 | 0.592 | 48.0 | 26.6 s |
+| Embodied-AD (active) | **0.919** | **0.600** | **15.1** | **10.9 s** |
+
+These are the paper's full 40-category experiments. The released checkpoints cover three categories for demonstration and do not reproduce the aggregate results.
+
 ## Documentation
 Project code and project-trained weights use the [MIT License](LICENSE). See [third-party terms](THIRD_PARTY_NOTICES.md) for other components.
 
 [Reproduce a result](docs/REPRODUCE.md) · [Inference and calibration](GUIDE.md) · [Model scope](MODELS.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-> Xi Jiang, Zesheng Yang, Bingzhang Hu, and Feng Zheng. *Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition.*
+## Citation
+
+```bibtex
+@inproceedings{jiang2027embodiedad,
+  title     = {Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition},
+  author    = {Jiang, Xi and Yang, Zesheng and Hu, Bingzhang and Zheng, Feng},
+  booktitle = {AAAI 2027},
+  year      = {2027}
+}
+```
