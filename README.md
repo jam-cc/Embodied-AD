@@ -43,7 +43,7 @@ Open `docs/site/index.html` for the interactive project page with recorded views
 | --- | --- |
 | Score 48 calibrated views per test object. [Data and annotations](https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/offline) | Acquire new views in SAPIEN. [Simulator](https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/online) · [Run an episode](docs/REPRODUCE.md#run-an-online-episode) |
 
-The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) includes checkpoints for `bag0`, `bottle3`, and `bowl5`. The release supports known-pose inference. The passive pose-registration module used in the paper is outside this release.
+The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) contains demo checkpoints (3 of 40 categories) for `bag0`, `bottle3`, and `bowl5`. The release supports known-pose inference. The passive pose-registration module used in the paper is outside this release.
 
 ## Results
 
@@ -62,7 +62,7 @@ The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-
 | Passive, full acquisition | 0.892 | 0.592 | 48.0 | 26.6 s |
 | Embodied-AD (active) | **0.919** | **0.600** | **15.1** | **10.9 s** |
 
-These are the paper's full 40-category experiments. The released checkpoints cover three categories for demonstration and do not reproduce the aggregate results.
+These are the paper's full 40-category experiments. The demo checkpoints (3 of 40 categories) cannot reproduce the full benchmark aggregate.
 
 ## Documentation
 Project code and project-trained weights use the [MIT License](LICENSE). See [third-party terms](THIRD_PARTY_NOTICES.md) for other components.

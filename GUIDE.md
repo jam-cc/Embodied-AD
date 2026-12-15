@@ -1,6 +1,6 @@
 # RoboIAD model usage guide
 
-The `hull-v1` release provides visual-hull 3D Gaussian Splatting (3DGS) references and known-pose anomaly detection. It includes models for three RoboIAD-40 categories trained on synthetic data. For a physical inspection setup, build references from normal captures of the target object, adapt the detector, and calibrate thresholds on held-out normal data.
+The `hull-v1` release provides visual-hull 3D Gaussian Splatting (3DGS) references and known-pose anomaly detection. It includes demo checkpoints (3 of 40 categories) trained on synthetic data. For a physical inspection setup, build references from normal captures of the target object, adapt the detector, and calibrate thresholds on held-out normal data.
 
 ## Package contents
 

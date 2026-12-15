@@ -1,9 +1,13 @@
-# RoboIAD hull checkpoints
+# RoboIAD-40 demo checkpoints
 
-The release archive contains a shared DINOv2 ViT-B/14 register backbone, a conditioned detector for each of bag0, bottle3 and bowl5, and four Gaussian reference models per category. Training used synthetic normal captures. Each reference has its own initialization metadata. See `models/availability.json` for coverage.
+The **demo checkpoints (3 of 40 categories)** in `hull-v1` include four visual-hull-initialized Gaussian references and one conditioned detector per category. They share a DINOv2 ViT-B/14 register backbone. The full RoboIAD-40 data and simulator cover all 40 categories.
 
-Use RGB, an object silhouette, intrinsics and a calibrated OpenCV world-to-camera transform. The detector compares the query with four rendered normal references in a shared crop. The output is a continuous anomaly score and a spatial map. Use separate validation data for thresholds. Background removal, pose errors, material differences and changes in lighting can affect the scores.
+| Category | 3DGS templates | SH degree | Detector bytes | Detector SHA-256 prefix | Obj. AUROC | Img. AUROC | Pix. AP |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| bag0 | 4 | 1 | 471,697,362 | `db52376b95e7` | 0.7917 | 0.6566 | 0.7204 |
+| bottle3 | 4 | 3 | 471,697,908 | `05a3e28b0c3b` | 0.9563 | 0.7810 | 0.6693 |
+| bowl5 | 4 | 3 | 471,697,544 | `ae770d0e6dd7` | 0.9211 | 0.8150 | 0.1965 |
 
-The fixture tests establish numerical consistency on six examples. A short online run checks the policy interface. Neither test establishes generalization to new categories or physical hardware. The package contains no production control system. See THIRD_PARTY_NOTICES.md for the origin of the backbone and source components.
+Results are the single-seed hull rows from the supplementary initialization comparison. Each template has its own initialization metadata. The known-pose evaluation script gives a separate check with supplied simulator calibration. The paper’s passive pose-registration module is outside this release.
 
-This release supports known-pose inference. The paper’s passive pose-registration module is outside this release. Supply calibrated poses from the benchmark or your own capture system.
+Inference uses RGB, a product silhouette, camera intrinsics and a calibrated OpenCV world-to-camera transform. It compares the query with four pose-matched normal references in a shared crop, and returns a continuous anomaly score and map. Calibrate application thresholds on independent normal data. The provided fixtures check numerical consistency and cover simulated examples. The release has no physical-robot evaluation. See [third-party notices](THIRD_PARTY_NOTICES.md) for asset and component terms.

@@ -21,6 +21,18 @@ CUDA_VISIBLE_DEVICES=0 python scripts/smoke_test.py
 
 Each case supplies an RGB image, product foreground, camera matrix and OpenCV reference-to-camera transform. Raw anomaly scores require separate calibration. The example masks named `ground_truth_mask.png` are for evaluation only.
 
+## Score an offline category
+
+Extract a category shard. The evaluator uses calibrated poses, the top-three view-score mean per object, and pooled pixel AP over defective views with nonempty masks after canonicalization. The released training foreground archives do not contain test foreground masks. Use your own silhouette PNGs with `--foreground-root`, matching the category-relative `test/` paths. To use presegmented RGB on white, use `--white-composites`. For a background-present diagnostic, use `--raw-rgb`.
+
+```bash
+python -m pip install scikit-learn
+CUDA_VISIBLE_DEVICES=0 python scripts/evaluate_offline.py \
+  --category-dir data/bag0 --foreground-root foreground/bag0 --out outputs/offline_bag0.json
+```
+
+This command evaluates the release with known poses. The paper's passive protocol includes estimated pose registration.
+
 ## Run an online episode
 
 Follow the simulator README to install SAPIEN and supply the Panda URDF. Extract `online/geometry/bag0.tar.gz` into the simulator's `online/objects/` directory. Extract `offline/shards/bag0.tar` into the GitHub checkout's `data/` directory. The runner reads camera geometry and the instance list from this shard. It acquires new RGB observations through SAPIEN. The simulator provides product silhouettes.
