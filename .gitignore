@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+/outputs/
+/models/
+/weights/
+/data/
+*.tar
+*.pt
+*.pth

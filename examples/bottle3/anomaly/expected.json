@@ -1,0 +1,7 @@
+{
+  "image_score": 0.45166686177253723,
+  "canonical_map_min": 0.05484776943922043,
+  "canonical_map_max": 0.5165575742721558,
+  "purpose": "Numerical wiring fixture; labels do not define a calibrated threshold or real-domain accuracy",
+  "reference": "original conditioned detector and original shared-union crop, same mask/K/pose"
+}

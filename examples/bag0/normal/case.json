@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "category": "bag0",
+  "rgb": "rgb.png",
+  "mask": "mask.png",
+  "K": [
+    [
+      937.8320632897685,
+      0,
+      480.0
+    ],
+    [
+      0,
+      937.8320632897686,
+      360.0
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "T_camera_reference": [
+    [
+      0.17414768144059012,
+      -0.9847193514609188,
+      -3.745191246814957e-05,
+      -0.15752691882541547
+    ],
+    [
+      -0.1516252293555155,
+      -0.02677743956264586,
+      -0.9880750959086393,
+      0.8212847243012972
+    ],
+    [
+      0.9729758558286896,
+      0.17207653749564125,
+      -0.15397168258120095,
+      0.5571485597365196
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "image_size": [
+    960,
+    720
+  ],
+  "image_label": 0,
+  "pose_source": "synthetic dataset calibrated camera in training scene reference frame; not a real hand-eye calibration",
+  "purpose": "interface/numerical smoke test; not an accuracy sample or real-domain validation"
+}

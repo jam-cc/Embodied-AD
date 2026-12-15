@@ -1,0 +1,41 @@
+{
+  "passed": 6,
+  "results": [
+    {
+      "category": "bag0",
+      "case": "normal",
+      "image_score": 0.33435961604118347,
+      "maximum_map_error_vs_source": 0.0
+    },
+    {
+      "category": "bag0",
+      "case": "anomaly",
+      "image_score": 0.4158816635608673,
+      "maximum_map_error_vs_source": 0.0
+    },
+    {
+      "category": "bottle3",
+      "case": "normal",
+      "image_score": 0.35073110461235046,
+      "maximum_map_error_vs_source": 0.0
+    },
+    {
+      "category": "bottle3",
+      "case": "anomaly",
+      "image_score": 0.45166686177253723,
+      "maximum_map_error_vs_source": 0.0
+    },
+    {
+      "category": "bowl5",
+      "case": "normal",
+      "image_score": 0.29937776923179626,
+      "maximum_map_error_vs_source": 0.0
+    },
+    {
+      "category": "bowl5",
+      "case": "anomaly",
+      "image_score": 0.36494359374046326,
+      "maximum_map_error_vs_source": 0.0
+    }
+  ]
+}
