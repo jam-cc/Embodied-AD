@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Embodied-AD and RoboIAD-40. Industrial anomaly detection through robotic view acquisition.">
+  <title>Embodied-AD — Robotic View Acquisition</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="assets/examples.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#demonstration">Skip to the visual examples</a>
+  <header class="masthead">
+    <div class="eyebrow brand"><span aria-hidden="true"></span> Embodied industrial anomaly detection</div>
+    <h1>Embodied-AD</h1>
+    <p class="subtitle">Industrial Anomaly Detection through Robotic View Acquisition</p>
+    <p class="authors">Xi Jiang <i>·</i> Zesheng Yang <i>·</i> Bingzhang Hu <i>·</i> Feng Zheng</p>
+    <nav class="resource-links" aria-label="Project resources">
+      <a class="primary" href="https://github.com/jam-cc/Embodied-AD">Code <span aria-hidden="true">↗</span></a>
+      <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40">Dataset &amp; simulator <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">Models <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/jam-cc/Embodied-AD/blob/main/docs/REPRODUCE.md">Reproduce <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero" id="demonstration" aria-labelledby="hero-title">
+      <div class="hero-scene">
+        <img src="assets/inspection-cell.webp" width="960" height="720" fetchpriority="high" alt="Simulated Panda wrist camera observing a product on a conveyor">
+        <div class="shade"></div>
+        <div class="scene-title">
+          <div class="eyebrow">SAPIEN inspection cell</div>
+          <h2 id="hero-title">Where should the robot look next?</h2>
+        </div>
+      </div>
+
+      <div class="viewer">
+        <div class="viewer-bar">
+          <div class="eyebrow">Recorded views</div>
+          <div class="case-buttons" id="case-buttons" role="group" aria-label="Select an object">
+            <button type="button" data-case="0" aria-pressed="true">Vase</button>
+            <button type="button" data-case="1" aria-pressed="false">Cap</button>
+            <button type="button" data-case="2" aria-pressed="false">Bowl</button>
+          </div>
+        </div>
+        <div class="viewer-image">
+          <img id="recorded-image" src="assets/vase3-32.webp" width="960" height="720" alt="Recorded wrist-camera image of a defective vase from view 32">
+          <span class="image-badge" id="view-id">VIEW 32</span>
+        </div>
+        <div class="viewer-info" aria-live="polite">
+          <span id="visibility" class="visibility detected">Defect visible</span>
+          <span id="instance" class="mono">vase3 / bulge0</span>
+        </div>
+        <div class="viewer-controls">
+          <button type="button" id="previous-view" aria-label="Previous recorded view">←</button>
+          <input id="recorded-position" type="range" min="0" max="7" value="5" aria-label="Select recorded camera view">
+          <button type="button" id="next-view" aria-label="Next recorded view">→</button>
+          <button type="button" id="mask-toggle" aria-pressed="false">Show mask</button>
+        </div>
+      </div>
+    </section>
+    <p class="caption">Change the view to see the same defect appear or disappear. The mask is ground truth from RoboIAD-40.</p>
+
+    <section class="benchmark" id="benchmark" aria-labelledby="benchmark-title">
+      <div class="section-heading">
+        <h2 id="benchmark-title">RoboIAD-40</h2>
+        <p>One inspection cell. Two evaluation modes.</p>
+      </div>
+      <dl class="statistics">
+        <div><dt>Categories</dt><dd>40</dd></div>
+        <div><dt>Object instances</dt><dd>1,352</dd></div>
+        <div><dt>Recorded wrist images</dt><dd>64,896</dd></div>
+        <div><dt>Defect masks</dt><dd>34,176</dd></div>
+      </dl>
+      <div class="protocols">
+        <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/offline">
+          <span class="protocol-label">Offline</span>
+          <strong>Score the recorded views <span aria-hidden="true">↗</span></strong>
+          <span>48 calibrated wrist views per instance, with split metadata and pixel annotations.</span>
+        </a>
+        <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/online">
+          <span class="protocol-label">Online</span>
+          <strong>Choose where to look <span aria-hidden="true">↗</span></strong>
+          <span>Query reachable camera poses in an interactive SAPIEN inspection cell.</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="gallery-section" id="geometry" aria-labelledby="geometry-title">
+      <div class="section-heading">
+        <h2 id="geometry-title">Explore the defect in 3D</h2>
+        <p>Inspect the benchmark mesh and relate it to the recorded camera views.</p>
+      </div>
+      <iframe class="geometry-frame" src="explorer3d/index.html" title="Interactive RoboIAD-40 3D geometry and calibrated views" loading="lazy"></iframe>
+    </section>
+
+    <section class="gallery-section" id="replay" aria-labelledby="replay-title">
+      <div class="section-heading">
+        <h2 id="replay-title">Replay an online run</h2>
+        <p>Views acquired by the released policy in one SAPIEN smoke test.</p>
+      </div>
+      <div class="replay">
+        <div class="replay-image"><img id="replay-image" src="assets/bag0-acquired-01.webp" width="960" height="720" loading="lazy" alt="First acquired view from the bag0 inspection example"></div>
+        <div class="replay-ledger">
+          <div class="eyebrow">bag0 / bulge0</div>
+          <div class="replay-meta" aria-live="polite"><span id="replay-step">View 1 / 13</span><span id="replay-score" class="mono">z = 16.60</span></div>
+          <div id="score-track" class="score-track" aria-label="Recorded view scores"></div>
+          <div class="replay-actions">
+            <button type="button" id="play-replay" aria-pressed="false">Play sequence</button>
+            <input type="range" min="0" max="12" value="0" id="replay-position" aria-label="Acquisition sequence position">
+          </div>
+          <p>Foreground previews of 13 coverage views in acquisition order. Scores are pose-calibrated. The run also acquired two refinement views.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery-section" id="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <h2 id="method-title">Compare at the same pose</h2>
+        <p>Render a normal reference, reconstruct query features, and use the anomaly evidence to guide acquisition.</p>
+      </div>
+      <figure class="method">
+        <img src="assets/method.webp" width="1450" height="527" loading="lazy" alt="Embodied-AD builds 3D Gaussian references from normal images, renders a pose-aligned reference, and conditions reconstruction on reference features">
+        <figcaption>The paper’s perception pipeline. The released online example supplies simulator camera poses.</figcaption>
+      </figure>
+    </section>
+
+    <section class="citation" id="citation" aria-labelledby="citation-title">
+      <h2 id="citation-title">Citation</h2>
+      <div class="citation-row">
+        <pre id="bibtex">@misc{jiang_embodied_ad,
+  title  = {Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition},
+  author = {Jiang, Xi and Yang, Zesheng and Hu, Bingzhang and Zheng, Feng},
+  url    = {https://github.com/jam-cc/Embodied-AD}
+}</pre>
+        <button type="button" id="copy-citation">Copy BibTeX</button>
+      </div>
+      <p>RoboIAD-40 covers 40 categories. The <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">hull-v1 release</a> includes checkpoints for three categories. See the <a href="https://github.com/jam-cc/Embodied-AD/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a> for asset provenance.</p>
+    </section>
+  </main>
+  <footer class="footer"><strong>Embodied-AD</strong><a href="#demonstration">Back to visual examples ↑</a></footer>
+</body>
+</html>
