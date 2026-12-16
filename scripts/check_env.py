@@ -66,10 +66,19 @@ def check_models(root, categories):
 def check_vulkan():
     import sapien
 
-    devices = [device for device in sapien.Device.get_devices() if device.is_cuda() and device.can_render()]
+    import torch
+
+    devices = []
+    for index in range(torch.cuda.device_count()):
+        try:
+            device = sapien.Device(f"cuda:{index}")
+        except RuntimeError:
+            continue
+        if device.can_render():
+            devices.append(index)
     if not devices:
         raise RuntimeError("No CUDA device with SAPIEN rendering support")
-    return f"{len(devices)} rendering device(s) enumerated; run online/check.py for a render test"
+    return f"CUDA devices {devices}; run online/check.py for a render test"
 
 
 def main():

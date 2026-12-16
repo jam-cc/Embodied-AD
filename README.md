@@ -12,8 +12,8 @@
 
 <!-- TODO: Replace the AAAI 2027 paper and arXiv placeholders with author-confirmed links. -->
 <p align="center">
-  <img alt="Paper link pending" src="https://img.shields.io/badge/AAAI%202027-Paper%20link%20TBD-303E51">
-  <img alt="arXiv link pending" src="https://img.shields.io/badge/arXiv-Link%20TBD-B31B1B">
+  <img alt="Paper link placeholder" src="https://img.shields.io/badge/AAAI%202027-Paper%20link%20TBD-303E51">
+  <img alt="arXiv link placeholder" src="https://img.shields.io/badge/arXiv-Link%20TBD-B31B1B">
   <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40"><img alt="RoboIAD-40 on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-RoboIAD--40-FFD21E"></a>
   <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1"><img alt="Demo model release" src="https://img.shields.io/badge/Release-hull--v1-345D82"></a>
   <a href="LICENSE"><img alt="Project code and weights MIT license" src="https://img.shields.io/badge/License-MIT-35765F"></a>
