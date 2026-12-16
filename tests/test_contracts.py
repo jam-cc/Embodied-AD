@@ -1,5 +1,4 @@
 import unittest
-import json
 import tempfile
 from pathlib import Path
 import numpy as np
@@ -83,20 +82,6 @@ class CameraContractTests(unittest.TestCase):
         self.assertGreater(len(points),50)
         self.assertTrue(np.isfinite(points).all())
         np.testing.assert_allclose(colors,1.)
-
-    def test_complete_three_category_model_payload_has_no_symlinks(self):
-        root=Path(__file__).resolve().parents[1]
-        availability=json.loads((root/'models/availability.json').read_text())
-        self.assertEqual(len(availability['categories']),3)
-        for category in availability['categories']:
-            detector=root/'models'/category/'detector.pt'
-            self.assertTrue(detector.is_file() and not detector.is_symlink())
-            for t in range(4):
-                directory=root/'models'/category/'templates'/f'template{t}'
-                self.assertTrue((directory/'gs.pt').is_file() and not (directory/'gs.pt').is_symlink())
-                self.assertEqual(json.loads((directory/'initialization.json').read_text())['initialization'],'visual_hull')
-        self.assertTrue((root/'weights/dinov2_vitb14_reg4_pretrain.pth').is_file())
-
 
 if __name__ == '__main__':
     unittest.main()

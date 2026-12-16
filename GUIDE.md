@@ -73,4 +73,4 @@ Calibrate image and object thresholds separately with held-out normal examples s
 - `expected.json` records reference scores from the original implementation. [The numerical parity report](tests/numerical_parity.json) records the corresponding map checks.
 - Models and fixtures were prepared in simulation. Establish performance separately on your physical inspection setup.
 
-See [third-party notices](THIRD_PARTY_NOTICES.md) and [bundle checksums](SHA256SUMS) for provenance and integrity checks.
+See [third-party notices](THIRD_PARTY_NOTICES.md) for provenance.

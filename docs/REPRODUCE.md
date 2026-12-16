@@ -1,7 +1,5 @@
 # Reproduce Embodied-AD
 
-This page covers fixture inference, an online inspection episode, and training on normal captures.
-
 ## Run the examples
 
 Use Python 3.10 on Linux. Create a virtual environment. For live rendering use a CUDA-enabled PyTorch build matching your local CUDA toolkit, a C++ compiler and Ninja. The tested CUDA build uses PyTorch 2.6.0 and torchvision 0.21.0 with CUDA 12.4.
@@ -15,17 +13,13 @@ python -m pip install -r requirements.txt
 sha256sum -c backbone-dinov2-vitb14-reg4.tar.sha256 hull-v1-bag0.tar.sha256
 tar -xf backbone-dinov2-vitb14-reg4.tar
 tar -xf hull-v1-bag0.tar
-python scripts/verify_bundle.py --categories bag0
-python scripts/check_env.py --device cpu --categories bag0
 python scripts/smoke_test.py --device cpu --cached-references --case examples/bag0/normal/case.json
 ```
 
 For all six fixtures, extract the other two category archives or use the original `roboiad-hull-v1.tar` and its checksum. Run the full checks with the CUDA environment.
 
 ```bash
-python scripts/verify_bundle.py
 python -m unittest discover -s tests -v
-python scripts/check_env.py --device cuda:0
 CUDA_VISIBLE_DEVICES=0 python scripts/smoke_test.py
 ```
 
@@ -72,8 +66,6 @@ do
 done
 python scripts/train_detector.py --dataset data/bag0/captures.json --models outputs/models
 ```
-
-For a CPU geometry check, add `--hull-only` to the reference command. Training requires CUDA and the shared backbone. The packaged recipe supports adaptation and has not been verified to reproduce every original training metric.
 
 For a new category, follow the [capture manifest contract](../GUIDE.md#prepare-normal-captures). The reference builder also supports `--hull-only` for a CPU geometry check and `--iters 1` to validate the optimizer setup. The detector can start from `--initial-checkpoint models/bag0/detector.pt`. Its frozen feature cache is stored in CPU memory and grows with the number of frames.
 

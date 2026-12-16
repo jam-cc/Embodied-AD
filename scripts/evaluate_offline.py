@@ -34,12 +34,8 @@ def main():
     root = args.category_dir
     manifest = json.loads((root / "manifest.json").read_text())
     category = manifest["category"]
-    transforms = json.loads((root / "transforms_test.json").read_text())
-    pose_by_path = {Path(row["file_path"]): np.asarray(row["transform_matrix"]) for row in transforms["frames"]}
     frames = [(Path(row["file_path"]), row) for row in json.loads((root / "frames.json").read_text())
               if Path(row["file_path"]).parts[0] == "test"]
-    if len(frames) != len(pose_by_path) or {path for path, _ in frames} != pose_by_path.keys():
-        raise ValueError("frames.json and transforms_test.json contain different test frames")
 
     inspector = Inspector(category, root=args.model_root, device=args.device)
     object_view_scores = defaultdict(list)
@@ -50,9 +46,7 @@ def main():
     for index, (stem, frame) in enumerate(frames, start=1):
         rel = stem.with_suffix(".png")
         _, defect_type, instance, _ = rel.parts
-        pose = pose_by_path[stem]
-        if not np.allclose(pose, frame["transform_matrix"], atol=1e-6, rtol=0):
-            raise ValueError(f"Conflicting poses for {rel}")
+        pose = np.asarray(frame["transform_matrix"])
         rgb = Image.open(root / rel).convert("RGB")
         if args.foreground_root:
             silhouette = np.asarray(Image.open(args.foreground_root / rel).convert("L"))

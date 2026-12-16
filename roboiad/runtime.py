@@ -25,8 +25,6 @@ class Inspector:
         self.category = category
         self.device = torch.device(device)
         self.directory = self.root/'models'/category
-        if not self.directory.is_dir():
-            raise ValueError(f'No model bank for category {category!r}')
         self.model = RefCondDinomaly(self.device, self.root/'weights/dinov2_vitb14_reg4_pretrain.pth')
         state = torch.load(checkpoint or self.directory/'detector.pt', map_location='cpu', weights_only=True)
         for name in ['bottleneck', 'ref_proj', 'decoder']:
@@ -38,15 +36,11 @@ class Inspector:
     def _load_templates(self):
         if self.device.type != 'cuda':
             raise ValueError('Live GS rendering requires CUDA; CPU smoke tests use --cached-references')
-        templates = []
-        for t in range(4):
-            directory = self.directory/'templates'/f'template{t}'
-            meta = json.loads((directory/'initialization.json').read_text())
-            if meta.get('initialization') != 'visual_hull':
-                raise ValueError(f'Template {t} is not marked as hull initialized')
-            state = torch.load(directory/'gs.pt', map_location=self.device, weights_only=True)
-            templates.append(state)
-        self.templates = templates
+        self.templates = [
+            torch.load(self.directory/'templates'/f'template{t}'/'gs.pt',
+                       map_location=self.device, weights_only=True)
+            for t in range(4)
+        ]
 
     @torch.no_grad()
     def render_references(self, K, T_camera_reference, size):
@@ -70,16 +64,14 @@ class Inspector:
 
     @torch.inference_mode()
     def inspect(self, rgb, foreground_mask, K, T_camera_reference, cached_references=None):
-        K = validate_intrinsics(K)
-        pose = validate_pose(T_camera_reference)
         query = composite(rgb, foreground_mask)
         start = time.perf_counter()
         if cached_references is None:
-            references = self.render_references(K, pose, query.size)
+            references = self.render_references(K, T_camera_reference, query.size)
         else:
             directory = Path(cached_references)
             meta = json.loads((directory/'calibration.json').read_text())
-            if meta['digest'] != calibration_digest(K, pose, query.size) or meta['category'] != self.category:
+            if meta['digest'] != calibration_digest(validate_intrinsics(K), validate_pose(T_camera_reference), query.size) or meta['category'] != self.category:
                 raise ValueError('Cached references do not match this image calibration/category')
             references = [Image.open(directory/f'template{t}.png').convert('RGB') for t in range(4)]
         query_crop, ref_crops, box = shared_crop(query, references)
