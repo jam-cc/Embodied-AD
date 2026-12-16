@@ -1,44 +1,14 @@
 #!/usr/bin/env python3
-"""FREE-EXPLORE pilot (T45): fully autonomous continuous-viewpoint episode,
-Uses the recorded rig geometry. The robot acquires all episode images
-itself.
+"""Run an online RoboIAD-40 inspection episode in SAPIEN.
 
-Per class:
-  0. radius   = mean dome radius of the 48 rig views, estimated from
-                transforms_test CAMERA GEOMETRY ONLY (least-squares ray
-                intersection per instance -> mean ||cam - center||). No images,
-                no scores, no GT are read from the test side.
-  1. POOL     : ~60 Fibonacci dome directions (el 8-82 deg, sapien_render_mad
-                _fib_dome style) at that radius around the loaded TRAIN
-                template0 center -> OnlineCell IK test each -> reachable pool.
-  2. EXPLORE  : pure-TRAIN-geometry greedy set-cover (template GS anchors +
-                GS z-buffer visibility, active_field.build_geometry adapted to
-                arbitrary poses) on the pool -> ~K poses (97% of coverable
-                anchors). For every test instance each selected pose is
-                rendered ONLINE (OnlineCell), white-composited via the
-                segmentation object mask, scored by the FROZEN fx4 cond
-                detector, and POSE-NULL calibrated: the 4 train templates are
-                rendered online at the SAME (object-relative) pose, scored
-                exclude-self (min-fusion over the other 3 GS refs) -> per-pose
-                good distribution (mu, sd) -> z = (s - mu)/max(sd, 0.005).
-                The explore poses are FIXED per class (decided from train
-                geometry alone), so their null is precomputed ONCE per class
-                (train-side, like nullreal for the 48 menu); the per-instance
-                counterfactual cost is reported honestly.
-  3. REFINE   : best-z pose per instance -> +/-12 deg neighborhood, 2 more
-                online views (T21 ladder, pull=0), per-pose ONLINE null
-                (instance-specific poses -> null must be shot online; batched
-                per template, wall measured and amortized per instance).
-  4. READOUT : replace the suspect coverage score with the median of that
-                score and calibrated refinement scores. Return the maximum
-                over the coverage views after replacement.
-Timing: 0.1 s per capture, 0.3 s per inference, and travel at 2.0 rad/s.
-Measured render-and-score times are reported separately.
+Build a reachable viewpoint pool and coverage plan from normal templates.
+Acquire and score wrist views, then acquire up to two views near the most
+suspicious coverage pose. Calibrate scores against normal views at each pose.
+Replace the suspect score with the median of its score and the refinement
+scores, then use the maximum coverage score for the object decision.
 
-CAUSAL: pool + set-cover + class-null use only train-side assets (template
-meshes/GS) and camera GEOMETRY of the rig; per-instance decisions (v_best,
-refine poses) use only scores of views already shot for THAT instance.
-The test list comes from the benchmark manifest.
+The modeled inspection time uses 0.1 s per capture, 0.3 s per inference and
+arm travel at 2.0 rad/s. Measured rendering and scoring are reported separately.
 """
 from pathlib import Path
 import os, sys, math, json, argparse, time
@@ -63,7 +33,7 @@ DBG = ROOT / "outputs" / "debug"
 def render_w2c(p, w2c, K, W, H, dev, bg=1.0):
     means=p["means"]; quats=F.normalize(p["quats"],dim=-1); scales=torch.exp(p["scales"])
     opac=torch.sigmoid(p["opacities"]); cols=p["colors"]
-    shd=int(round(cols.shape[1]**0.5))-1 if cols.dim()>=3 and cols.shape[1]>1 else 0  # auto SH degree (v3reg=3)
+    shd=int(round(cols.shape[1]**0.5))-1 if cols.dim()>=3 and cols.shape[1]>1 else 0  # Infer SH degree from the number of coefficients
     bgt=torch.full((3,),bg,device=dev)
     rc,_,_=rasterization(means,quats,scales,opac,cols,w2c[None].to(dev),K[None].to(dev),
         W,H,render_mode="RGB",packed=False,sh_degree=shd,backgrounds=bgt[None])
@@ -79,15 +49,15 @@ def gt_canon(gtc, size=56):
     g = _T.CenterCrop(RD.CROP)(_T.Resize(RD.IMAGE_SIZE)(gtc.convert("L")))
     return (cv2.resize(np.asarray(g), (size, size)) > 40).astype(np.uint8)
 
-SD_FLOOR = 0.005                     # posenull sd floor (online_refine convention)
-DEFL = [12., 18., 24., 8., 30.]      # refine deflection ladder (T21, first rung 12 deg)
+SD_FLOOR = 0.005                     # Minimum normal-score standard deviation
+DEFL = [12., 18., 24., 8., 30.]      # Refinement angles in degrees, in order
 SLOTS = [(+1., DEFL), (-1., DEFL)]
 REFNULL_DEG = DEFL[0]                # offline refine-null table is built at +/- first rung
 
 
 # ---------------------------------------------------------------- geometry utils
 def fib_dome(n, el_min_deg=8.0, el_max_deg=82.0):
-    """~equal-solid-angle dome directions (sapien_render_mad._fib_dome)."""
+    """~equal-solid-angle dome directions ."""
     zmin, zmax = np.sin(np.radians(el_min_deg)), np.sin(np.radians(el_max_deg))
     ga = np.pi * (3.0 - np.sqrt(5.0))
     out = []
@@ -115,7 +85,7 @@ def lookat_c2w_gl(campos, target, up_world=(0., 0., 1.)):
 
 
 def refine_pose(campos, center, deg, pull=0.0):
-    """+/-deg deflection about the object center (T21, pull=0)."""
+    """Offset the camera around the object center."""
     d = campos - center; u = d / (np.linalg.norm(d) + 1e-12)
     axis = np.array([0., 0., 1.])
     if abs(float(u @ axis)) > 0.95:
@@ -183,18 +153,10 @@ def main():
     ap.add_argument("--cover", type=float, default=0.97)
     ap.add_argument("--limit", type=int, default=0, help="smoke only: first N instances")
     ap.add_argument("--selmode", choices=["setcover", "randomk"], default="setcover",
-                    help="explore-pose selection: setcover = greedy geometric "
-                         "coverage (default, T45/T46); randomk = uniform random "
-                         "K poses from the SAME IK-reachable pool with K matched "
-                         "to the class's set-cover run (ablation control; "
-                         "np.random.RandomState(0), fixed per class, train-side "
-                         "geometry only -- still causal). Uses its own precompute "
-                         "cache freex_pre_randk_{cls}.json; requires the set-cover "
-                         "precompute to exist (defines K + pool).")
+                    help="Greedy coverage or a matched-size random subset of reachable views. "
+                         "The random control requires a completed set-cover run.")
     ap.add_argument("--nullmode", choices=["online", "offline"], default="online",
-                    help="refine-view null: offline = look up the class-level "
-                         "refine_null table in freex_pre_{cls}.json (per-view "
-                         "online fallback on miss); online = legacy behaviour")
+                    help="Refinement calibration from precomputed normal scores or online rendering.")
     ap.add_argument("--refnull", action="store_true",
                     help="precompute the +/-%.0f deg refine-null table into "
                          "freex_pre_{cls}.json and exit (no episodes; train-side "
@@ -211,7 +173,7 @@ def main():
     os.makedirs(DBG, exist_ok=True)
     t_start = time.time()
 
-    # ---- class-level one-time precompute cache (T46 full40): pool IK,
+    # ---- class-level one-time precompute cache: pool IK,
     #      set-cover poses, explore-pose null. Poses/null are decided from
     #      train-side assets only -> safe to persist and reuse across restarts.
     BASEPRE = f"{OUTD}/freex_pre_{a.cls}.json"
@@ -368,7 +330,7 @@ def main():
         print(f"[{a.cls}] {a.selmode}: K={Kx} cov={cov:.4f}/{a.cover} of {ncov} coverable "
               f"({t_geom:.1f}s); tour motion {motion_explore:.2f} rad", flush=True)
 
-    # ---- detector + scoring chain (1:1 online_refine)
+    # ---- detector + scoring chain
     cond = inspector.model
     gauss = get_gaussian_kernel(5, 4).to(dev)
 
@@ -406,7 +368,7 @@ def main():
         return comp, time.time() - t0
 
     # ---- 3. class-level explore-pose null (train-side one-time precompute:
-    #         poses are fixed per class -> analog of nullreal for the menu)
+    #         poses are fixed per class)
     if pre is not None:
         null_mu = np.array([np.nan if x is None else float(x) for x in pre["null_mu"]])
         null_sd = np.array([np.nan if x is None else float(x) for x in pre["null_sd"]])
@@ -457,7 +419,7 @@ def main():
                   open(PREP, "w"), indent=1)
         print(f"[{a.cls}] precompute cached -> {PREP}", flush=True)
 
-    # ---- 3b. refine-null offline table (T121): once the K explore poses are
+    # ---- 3b. refine-null offline table: once the K explore poses are
     #          fixed, their +/-REFNULL_DEG deflections (the episode's first-rung
     #          refine poses, SAME refine_pose construction) are fixed too ->
     #          their null is precomputable train-side exactly like the explore
@@ -590,10 +552,9 @@ def main():
               f"t_ref={rec['t_refine_wall']}s", flush=True)
 
     # ---- 5. refine null: nullmode=offline -> class-level refine_null table
-    #         lookup (T121; view must sit on the +/-REFNULL_DEG first rung and
-    #         have a table entry, else per-view online fallback); online (or no
-    #         table) -> per-pose null shot online, batched per template like
-    #         online_refine phase 2.
+    #         lookup (the view must have the nominal refinement offset and
+    #         have a table entry, else use online fallback); online (or no
+    #         table) -> render calibration views in batches per template.
     n_null_offline = 0
     if a.nullmode == "offline" and refine_null_tab:
         pend_online = []

@@ -47,16 +47,11 @@ class CrossAttention(nn.Module):
         return self.proj(out)
 
 class CondDecoderBlock(nn.Module):
-    """Dinomaly decoder block (self-attn + MLP) + a reference-conditioning sublayer.
+    """Decoder block with self-attention, an MLP and reference conditioning.
 
-    cond_mode="global": decoder tokens attend to ALL reference tokens (spatially UNAWARE). Diagnosed
-      inert/non-load-bearing on MAD: a wrong-pose reference does as well as the correct one, because
-      global attention pools reference *content* and discards *position* — but Missing detection is a
-      position-aligned occupancy question ("is there material at THIS pixel?").
-    cond_mode="align": POSITION-ALIGNED fusion. The P reference patch tokens align 1:1 with the decoder's
-      last P (patch) tokens (same DINO grid, same raster order). Token k conditions ONLY on reference
-      token k via a per-position MLP over concat[x_k, ref_k]. Uses position -> Missing occupancy works;
-      wrong pose -> misaligned reference -> residual garbage -> COLLAPSES (genuinely load-bearing).
+    Global conditioning attends across all reference tokens. Aligned
+    conditioning fuses corresponding query and reference patches and assumes
+    that the two patch grids represent the same camera pose.
     """
     def __init__(self, dim, num_heads=12, mlp_ratio=4., la=True, cond_mode="align"):
         super().__init__()

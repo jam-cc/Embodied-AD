@@ -12,38 +12,11 @@ The `hull-v1` release provides visual-hull 3D Gaussian Splatting (3DGS) referenc
 | `examples/` | Six scored fixtures and twelve example normal captures |
 | `scripts/` and `tests/` | Bundle verification, inference, reference building, detector training, threshold calibration and regression checks |
 
-## Install and run inference
+## Setup and inference outputs
 
-The tested environment was Linux x86-64, Python 3.10, PyTorch 2.6.0, torchvision 0.21.0 and gsplat 1.5.3 on an RTX A6000. The first gsplat run may compile extensions. Install a matching CUDA toolkit, a C++ compiler and Ninja for live rendering.
+See [Reproduce](docs/REPRODUCE.md#run-the-examples) for dependencies, archive setup and runnable examples.
 
-Download `roboiad-hull-v1.tar` and its checksum from the [GitHub Release](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) into your Git checkout. Run the commands below from the checkout root. The archive includes the backbone for local inference. Dependency installation requires network access or predownloaded wheels.
-
-```bash
-sha256sum -c roboiad-hull-v1.tar.sha256
-tar -xf roboiad-hull-v1.tar
-
-python3.10 -m venv .venv
-source .venv/bin/activate
-python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
-python -m pip install -r requirements.txt
-python scripts/verify_bundle.py
-python -m unittest discover -s tests -v
-
-# Run all six fixtures with live 3DGS references.
-CUDA_VISIBLE_DEVICES=0 python scripts/smoke_test.py --device cuda:0
-
-# Run one fixture with cached references on CPU.
-python scripts/smoke_test.py --device cpu --cached-references --case examples/bag0/normal/case.json
-```
-
-Run inference on a single anomalous example.
-
-```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/infer.py \
-  --case examples/bag0/anomaly/case.json --out outputs/bag0_anomaly
-```
-
-The output includes a continuous `image_score`, a raw `.npy` anomaly map and a preview image. Each preview uses its own maximum for normalization. Use the raw maps or scores when comparing images quantitatively.
+Inference returns a continuous `image_score`, an anomaly map and a preview. Each preview is normalized to its own maximum. Use the raw scores or maps to compare images.
 
 ## Calibrate camera poses and inspect physical captures
 
@@ -80,48 +53,17 @@ object_level_score = object_score(acquired_view_scores)
 
 Start Python from the checkout root or install the package with `python -m pip install -e .`. See [the robot adapter example](examples/robot_adapter.py) for composing the transforms. If the object pose is unknown, estimate the reference pose upstream and validate the registration error. This inference path uses supplied poses and issues no robot commands.
 
-## Build references from normal captures
+## Prepare normal captures
 
-Use [the example capture manifest](examples/normal_captures/dataset.json) as a template. Collect four distinct normal instances named `template0` through `template3`, and align their reference frames. Each frame needs an RGB image, foreground mask, intrinsics and reference-to-camera transform. Specify image and mask paths relative to the manifest.
+Use the [example capture manifest](examples/normal_captures/dataset.json) to collect four distinct normal instances, `template0` through `template3`, with aligned reference frames. Provide RGB, foreground mask, intrinsics and reference-to-camera transform for each view. Store relative image and mask paths in the manifest. The example's three views per template illustrate the file format. Capture enough views to cover the actual object surfaces.
 
-The example manifest has three views per instance for checking the format. Capture enough views to cover the object's surfaces. RoboIAD-40 uses 48 views per instance. Include only normal objects in the reconstruction and training sets.
-
-```bash
-for template in template0 template1 template2 template3
-do
-  CUDA_VISIBLE_DEVICES=0 python scripts/build_reference.py \
-    --dataset my_capture/dataset.json --template "$template" --models my_models
-done
-```
-
-The builder uses calibrated cameras, foreground masks and RGB. Default settings include 64³ and 128³ hull grids, a 0.92 mask agreement threshold, visibility in at least 80% of views, up to 30,000 initial points, 30,000 3DGS iterations, an MCMC cap of 35,000 Gaussians and an SH regularization weight of 0.03. The default spherical harmonic degree is 3. Validate a lower degree for your material if needed.
-
-Use `--hull-only` for a CPU geometry check. Use `--iters 1` to test the optimizer setup. The builder refuses to overwrite an existing `gs.pt`.
-
-## Adapt the detector and calibrate scores
-
-After building all four references, train the detector on normal captures.
-
-```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/train_detector.py \
-  --dataset my_capture/dataset.json --models my_models --steps 3000
-```
-
-The trainer uses known poses, references from other normal instances, feature erase, 20% reference dropout and AdamW. You can initialize the trainable modules with `--initial-checkpoint models/bag0/detector.pt`. Evaluate transfer to your own category or capture setup separately. The training script caches frozen features on the CPU, so memory use grows with the number of frames. A 192-frame run can use several gigabytes.
-
-Put the adapted category directory under `my_deployment/models/` and copy the shared backbone to `my_deployment/weights/`. Pass the deployment root explicitly.
+See the [training procedure](docs/REPRODUCE.md#train-from-normal-data) for reference building and detector adaptation. Once weights are under `my_deployment/models/` and `my_deployment/weights/`, provide the model root explicitly.
 
 ```python
 inspector = Inspector("my_part", root="my_deployment", device="cuda:0")
 ```
 
-Collect raw scores on held-out normal data using the same pipeline as deployment, then estimate an empirical image-level threshold.
-
-```bash
-python scripts/calibrate_threshold.py --normal-scores normal_validation_scores.json
-```
-
-Calibrate object-level thresholds separately using object-level scores. Keep anomalous test cases out of threshold selection.
+Calibrate image and object thresholds separately with held-out normal examples scored by the deployed pipeline.
 
 ## Interpret the examples
 

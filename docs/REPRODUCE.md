@@ -74,3 +74,11 @@ python scripts/train_detector.py --dataset data/bag0/captures.json --models outp
 ```
 
 For a CPU geometry check, add `--hull-only` to the reference command. Training requires CUDA and the shared backbone. The packaged recipe supports adaptation and has not been verified to reproduce every original training metric.
+
+For a new category, follow the [capture manifest contract](../GUIDE.md#prepare-normal-captures). The reference builder also supports `--hull-only` for a CPU geometry check and `--iters 1` to validate the optimizer setup. The detector can start from `--initial-checkpoint models/bag0/detector.pt`. Its frozen feature cache is stored in CPU memory and grows with the number of frames.
+
+Estimate an empirical image-level threshold on held-out normal data.
+
+```bash
+python scripts/calibrate_threshold.py --normal-scores normal_validation_scores.json
+```
