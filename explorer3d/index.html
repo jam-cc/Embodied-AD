@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboIAD-40 · Vase inspection</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#162d49;font:14px/1.45 system-ui,sans-serif}
+main{display:grid;grid-template-columns:1fr minmax(300px,37%);height:100dvh;min-height:415px;border:1px solid #d8e0ea;border-radius:15px;overflow:hidden}
+section{position:relative;background:radial-gradient(ellipse at center,#fff,#edf3fa);min-width:0}
+canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;background:white;border:1px solid #cfdae7;border-radius:8px;cursor:pointer;padding:7px 12px}
+button:hover{background:#edf4ff}button:focus-visible,canvas:focus-visible{outline:3px solid #4499ee;outline-offset:-3px}
+nav{position:absolute;bottom:14px;display:flex;gap:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#play{background:#184e89;color:white;border-color:transparent;min-width:99px}
+header{position:absolute;top:15px;left:18px;pointer-events:none;font-weight:600}
+aside{padding:clamp(15px,2.6vw,30px);display:flex;flex-direction:column;justify-content:center;gap:10px}
+p{margin:0;color:#50647c;font-size:13px}
+label{display:flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
+input{width:17px;height:17px;accent-color:#15497e;margin:0}
+i{display:inline-block;background:#ee931f;width:11px;height:11px;border-radius:50%;vertical-align:middle}
+h2{margin:4px 0 0;border-top:1px solid #e0e5eb;padding-top:14px;font-size:16px}
+#plot{position:relative;height:113px;margin:6px 10px 0;background:linear-gradient(#e5ebf2 1px,transparent 1px) 0 0/100% 33%;border-bottom:1px solid #bdccdd}
+#plot button{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border:none;background:transparent;border-radius:50%;padding:0}
+#plot button:after{display:block;content:"";margin:auto;width:8px;height:8px;border-radius:50%;background:#417bb7;box-shadow:0 0 0 1px white}
+#plot button:is(:hover,:focus-visible,[aria-pressed=true]){z-index:2}
+#plot button:is(:hover,:focus-visible,[aria-pressed=true]):after{background:#e98c12;width:12px;height:12px}
+small{display:flex;justify-content:space-between;color:#526983;font-size:11px}
+output{font-size:13px;font-variant-numeric:tabular-nums;color:#184e89;font-weight:600}
+@media(max-width:639px){main{grid-template-columns:100%;grid-template-rows:1fr auto;min-height:610px}aside{gap:6px;padding:14px 20px}#plot{height:85px}h2{padding-top:7px;margin-top:1px}nav{bottom:8px}header{font-size:12px;top:8px;left:10px}}
+</style></head><body>
+<main><section>
+<canvas tabindex="0" aria-label="3D vase. Drag or use arrow keys to orbit."></canvas>
+<header>vase3 &nbsp;/&nbsp; bulge0</header>
+<nav><button id="play">▶ Rotate</button><button id="reset">Reset</button></nav>
+</section><aside>
+<label><input type="checkbox" id="mask" checked><i></i> Highlight anomaly</label>
+<p>Amber marks 2,574 annotated faces. Drag the mesh to inspect the bulge.</p>
+<h2>48 recorded views</h2>
+<p>Pick a dot to match a camera direction. Higher dots indicate higher elevation.</p>
+<div id="plot" role="group" aria-label="Camera directions by azimuth and elevation"></div>
+<small><span>−180°</span><span>Azimuth</span><span>+180°</span></small>
+<output></output>
+<p>Rotation is for browsing only. The robot returned home between captures.</p>
+</aside></main>
+<script src="mesh.js"></script><script src="viewer.js"></script></body></html>
