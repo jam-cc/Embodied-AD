@@ -45,7 +45,6 @@ import os, sys, math, json, argparse, time
 import numpy as np, torch, cv2
 import torch.nn.functional as F
 from PIL import Image
-from sklearn.metrics import roc_auc_score, average_precision_score
 from gsplat import rasterization
 from roboiad import model as RD
 from roboiad.runtime import Inspector
@@ -53,8 +52,6 @@ from roboiad.readout import active_readout
 from roboiad.timing import ANG_SPEED, T_CAPTURE, T_INFER, modeled_inspection_time
 from roboiad.metrics import cal_anomaly_maps, get_gaussian_kernel
 from roboiad.geometry import shared_crop as fixbox_union, crop_rect
-import sapien_online as SO
-from sapien_online import OnlineCell, gl_c2w_to_sapien_pose
 
 ROOT = Path(__file__).resolve().parent
 DATA = os.environ.get("ROBOIAD_DATA", str(ROOT / "data"))
@@ -202,7 +199,12 @@ def main():
                     help="precompute the +/-%.0f deg refine-null table into "
                          "freex_pre_{cls}.json and exit (no episodes; train-side "
                          "assets + pose geometry only)" % REFNULL_DEG)
-    a = ap.parse_args(); dev = "cuda"
+    a = ap.parse_args()
+    from sklearn.metrics import average_precision_score, roc_auc_score
+    import sapien_online as SO
+    from sapien_online import OnlineCell, gl_c2w_to_sapien_pose
+
+    dev = "cuda"
     global OUTD
     OUTD = OUTD / f"spp{a.spp}" / f"dirs{a.ndirs}_cover{a.cover}"
     OUTD.mkdir(parents=True, exist_ok=True)

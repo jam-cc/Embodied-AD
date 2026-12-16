@@ -4,22 +4,36 @@ This page covers fixture inference, an online inspection episode, and training o
 
 ## Run the examples
 
-Use Python 3.10 on Linux. Download the model archive and its checksum from Releases into the repository root. The CUDA path needs a matching PyTorch build, CUDA toolkit, C++ compiler and Ninja for gsplat. Cached example references also support CPU inference.
+Use Python 3.10 on Linux. Create a virtual environment. For live rendering use a CUDA-enabled PyTorch build matching your local CUDA toolkit, a C++ compiler and Ninja. The tested CUDA build uses PyTorch 2.6.0 and torchvision 0.21.0 with CUDA 12.4.
+
+From [hull-v1 Releases](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1), download `backbone-dinov2-vitb14-reg4.tar` and `hull-v1-bag0.tar`, including the corresponding `.sha256` files. Run the following in the checkout root.
 
 ```bash
-python -m venv .venv
+python3.10 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-sha256sum -c roboiad-hull-v1.tar.sha256
-tar -xf roboiad-hull-v1.tar
+sha256sum -c backbone-dinov2-vitb14-reg4.tar.sha256 hull-v1-bag0.tar.sha256
+tar -xf backbone-dinov2-vitb14-reg4.tar
+tar -xf hull-v1-bag0.tar
+python scripts/verify_bundle.py --categories bag0
+python scripts/check_env.py --device cpu --categories bag0
+python scripts/smoke_test.py --device cpu --cached-references --case examples/bag0/normal/case.json
+```
+
+For all six fixtures, extract the other two category archives or use the original `roboiad-hull-v1.tar` and its checksum. Run the full checks with the CUDA environment.
+
+```bash
 python scripts/verify_bundle.py
 python -m unittest discover -s tests -v
-python scripts/smoke_test.py --device cpu --cached-references --case examples/bag0/normal/case.json
-# Render all references on the GPU
+python scripts/check_env.py --device cuda:0
 CUDA_VISIBLE_DEVICES=0 python scripts/smoke_test.py
 ```
 
-Each case supplies an RGB image, product foreground, camera matrix and OpenCV reference-to-camera transform. Raw anomaly scores require separate calibration. The example masks named `ground_truth_mask.png` are for evaluation only.
+For a single anomaly map and score, run:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/infer.py --case examples/bag0/anomaly/case.json --out outputs/bag0_anomaly
+```
 
 ## Score an offline category
 

@@ -64,6 +64,10 @@ The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-
 
 These are the paper's full 40-category experiments. The demo checkpoints (3 of 40 categories) cannot reproduce the full benchmark aggregate.
 
+## Quick start
+
+Download the [backbone and bag0 demo archives](https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1) for a cached-reference CPU example. Follow the [five-minute setup](docs/REPRODUCE.md#run-the-examples). Other category archives and the original all-in-one archive are available from the same release.
+
 ## Documentation
 Project code and project-trained weights use the [MIT License](LICENSE). See [third-party terms](THIRD_PARTY_NOTICES.md) for other components.
 
