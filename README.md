@@ -51,9 +51,9 @@ The benchmark spans 40 categories. [hull-v1](https://github.com/jam-cc/Embodied-
 
 | Method | Obj. AUROC | Img. AUROC | Pix. AP |
 | --- | ---: | ---: | ---: |
-| Dinomaly2 | 0.850 | 0.718 | 0.461 |
-| PatchCore | 0.754 | 0.649 | 0.180 |
-| Embodied-AD (passive) | **0.899** | **0.749** | **0.530** |
+| Dinomaly2 | 0.850 | 0.794 | 0.461 |
+| PatchCore | 0.754 | 0.700 | 0.180 |
+| Embodied-AD (passive) | **0.899** | **0.837** | **0.530** |
 
 ### Online acquisition
 

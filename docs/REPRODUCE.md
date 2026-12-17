@@ -31,7 +31,7 @@ CUDA_VISIBLE_DEVICES=0 python scripts/infer.py --case examples/bag0/anomaly/case
 
 ## Score an offline category
 
-Extract a category shard. The evaluator uses calibrated poses, the top-three view-score mean per object, and pooled pixel AP over defective views with nonempty masks after canonicalization. The released training foreground archives do not contain test foreground masks. Use your own silhouette PNGs with `--foreground-root`, matching the category-relative `test/` paths. To use presegmented RGB on white, use `--white-composites`. For a background-present diagnostic, use `--raw-rgb`.
+Extract a category shard. The evaluator uses calibrated poses, the top-three view-score mean per object, and pooled pixel AP over defective views with nonempty masks after canonicalization. Image-level labels follow defect visibility: a view is anomalous only when its full-resolution grayscale ground-truth mask has a pixel above 40, so views of a defective object that do not show the defect count as normal. Object labels come from the instance. The released training foreground archives do not contain test foreground masks. Use your own silhouette PNGs with `--foreground-root`, matching the category-relative `test/` paths. To use presegmented RGB on white, use `--white-composites`. For a background-present diagnostic, use `--raw-rgb`.
 
 ```bash
 python -m pip install scikit-learn
