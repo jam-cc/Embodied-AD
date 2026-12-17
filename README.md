@@ -10,10 +10,9 @@
   <sub>Southern University of Science and Technology &nbsp;·&nbsp; Spatialtemporal AI &nbsp;·&nbsp; Anhui Institute of Optics and Fine Mechanics, Chinese Academy of Sciences</sub>
 </p>
 
-<!-- TODO: Replace the AAAI 2027 paper and arXiv placeholders with author-confirmed links. -->
 <p align="center">
-  <img alt="Paper link placeholder" src="https://img.shields.io/badge/AAAI%202027-Paper%20link%20TBD-303E51">
-  <img alt="arXiv link placeholder" src="https://img.shields.io/badge/arXiv-Link%20TBD-B31B1B">
+  <img alt="Accepted to AAAI 2027" src="https://img.shields.io/badge/AAAI-2027-303E51">
+  <a href="https://arxiv.org/abs/2612.24290"><img alt="arXiv 2612.24290" src="https://img.shields.io/badge/arXiv-2612.24290-B31B1B"></a>
   <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40"><img alt="RoboIAD-40 on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-RoboIAD--40-FFD21E"></a>
   <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1"><img alt="Demo model release" src="https://img.shields.io/badge/Release-hull--v1-345D82"></a>
   <a href="LICENSE"><img alt="Project code and weights MIT license" src="https://img.shields.io/badge/License-MIT-35765F"></a>
@@ -77,9 +76,12 @@ Project code and project-trained weights use the [MIT License](LICENSE). See [th
 
 ```bibtex
 @inproceedings{jiang2027embodiedad,
-  title     = {Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition},
-  author    = {Jiang, Xi and Yang, Zesheng and Hu, Bingzhang and Zheng, Feng},
-  booktitle = {AAAI 2027},
-  year      = {2027}
+  title         = {Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition},
+  author        = {Jiang, Xi and Yang, Zesheng and Hu, Bingzhang and Zheng, Feng},
+  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year          = {2027},
+  eprint        = {2612.24290},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV}
 }
 ```
