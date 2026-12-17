@@ -19,7 +19,7 @@
   <a href="docs/site/"><img alt="Interactive project page source" src="https://img.shields.io/badge/Project-Page-345D82"></a>
 </p>
 
-**Where should the robot look next?** Embodied-AD studies how a robot acquires views and detects subtle defects using the evidence it has gathered so far.
+**Defect inspection from a robot's point of view.** Embodied-AD detects subtle industrial defects in the views a robot's wrist camera acquires. Its online controller is deliberately simple, leaving learned view acquisition open for future work.
 
 **0.919 object AUROC · 15.1 views · 2.44× modeled speedup**
 *Paper results on the 40-category online benchmark. Demo checkpoint coverage is described below.*
