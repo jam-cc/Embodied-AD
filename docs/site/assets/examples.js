@@ -1,196 +1,172 @@
 const RECORDED_EXAMPLES = [
   {
-    "title": "Vase",
-    "category": "vase3",
-    "instance": "bulge0",
-    "defect": "bulge",
-    "initial": 5,
-    "frames": [
-      {
-        "view": 0,
-        "image": "assets/vase3-00.webp",
-        "mask": "assets/vase3-00-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/vase3-00-overlay.webp"
-      },
-      {
-        "view": 6,
-        "image": "assets/vase3-06.webp",
-        "mask": "assets/vase3-06-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/vase3-06-overlay.webp"
-      },
-      {
-        "view": 21,
-        "image": "assets/vase3-21.webp",
-        "mask": "assets/vase3-21-mask.webp",
-        "pixels": 3975,
-        "overlay": "assets/vase3-21-overlay.webp"
-      },
-      {
-        "view": 22,
-        "image": "assets/vase3-22.webp",
-        "mask": "assets/vase3-22-mask.webp",
-        "pixels": 7224,
-        "overlay": "assets/vase3-22-overlay.webp"
-      },
-      {
-        "view": 30,
-        "image": "assets/vase3-30.webp",
-        "mask": "assets/vase3-30-mask.webp",
-        "pixels": 4542,
-        "overlay": "assets/vase3-30-overlay.webp"
-      },
-      {
-        "view": 32,
-        "image": "assets/vase3-32.webp",
-        "mask": "assets/vase3-32-mask.webp",
-        "pixels": 9115,
-        "overlay": "assets/vase3-32-overlay.webp"
-      },
-      {
-        "view": 43,
-        "image": "assets/vase3-43.webp",
-        "mask": "assets/vase3-43-mask.webp",
-        "pixels": 6701,
-        "overlay": "assets/vase3-43-overlay.webp"
-      },
-      {
-        "view": 44,
-        "image": "assets/vase3-44.webp",
-        "mask": "assets/vase3-44-mask.webp",
-        "pixels": 5997,
-        "overlay": "assets/vase3-44-overlay.webp"
-      }
-    ]
-  },
-  {
     "title": "Cap",
     "category": "cap0",
-    "instance": "concavity2",
-    "defect": "concavity",
-    "initial": 3,
+    "instance": "hole0",
+    "defect": "hole",
+    "initial": 4,
     "frames": [
       {
         "view": 0,
         "image": "assets/cap0-00.webp",
-        "mask": "assets/cap0-00-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/cap0-00-overlay.webp"
+        "overlay": "assets/cap0-00-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 2,
-        "image": "assets/cap0-02.webp",
-        "mask": "assets/cap0-02-mask.webp",
-        "pixels": 610,
-        "overlay": "assets/cap0-02-overlay.webp"
+        "view": 1,
+        "image": "assets/cap0-01.webp",
+        "overlay": "assets/cap0-01-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 5,
-        "image": "assets/cap0-05.webp",
-        "mask": "assets/cap0-05-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/cap0-05-overlay.webp"
+        "view": 7,
+        "image": "assets/cap0-07.webp",
+        "overlay": "assets/cap0-07-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 13,
-        "image": "assets/cap0-13.webp",
-        "mask": "assets/cap0-13-mask.webp",
-        "pixels": 2226,
-        "overlay": "assets/cap0-13-overlay.webp"
+        "view": 14,
+        "image": "assets/cap0-14.webp",
+        "overlay": "assets/cap0-14-overlay.webp",
+        "pixels": 630
       },
       {
-        "view": 15,
-        "image": "assets/cap0-15.webp",
-        "mask": "assets/cap0-15-mask.webp",
-        "pixels": 2203,
-        "overlay": "assets/cap0-15-overlay.webp"
-      },
-      {
-        "view": 20,
-        "image": "assets/cap0-20.webp",
-        "mask": "assets/cap0-20-mask.webp",
-        "pixels": 1918,
-        "overlay": "assets/cap0-20-overlay.webp"
-      },
-      {
-        "view": 21,
-        "image": "assets/cap0-21.webp",
-        "mask": "assets/cap0-21-mask.webp",
-        "pixels": 2075,
-        "overlay": "assets/cap0-21-overlay.webp"
+        "view": 24,
+        "image": "assets/cap0-24.webp",
+        "overlay": "assets/cap0-24-overlay.webp",
+        "pixels": 1035
       },
       {
         "view": 32,
         "image": "assets/cap0-32.webp",
-        "mask": "assets/cap0-32-mask.webp",
-        "pixels": 1810,
-        "overlay": "assets/cap0-32-overlay.webp"
+        "overlay": "assets/cap0-32-overlay.webp",
+        "pixels": 942
+      },
+      {
+        "view": 41,
+        "image": "assets/cap0-41.webp",
+        "overlay": "assets/cap0-41-overlay.webp",
+        "pixels": 945
+      },
+      {
+        "view": 45,
+        "image": "assets/cap0-45.webp",
+        "overlay": "assets/cap0-45-overlay.webp",
+        "pixels": 888
       }
     ]
   },
   {
-    "title": "Bowl",
-    "category": "bowl5",
-    "instance": "concavity0",
-    "defect": "concavity",
-    "initial": 5,
+    "title": "Bucket",
+    "category": "bucket0",
+    "instance": "crak4",
+    "defect": "crack",
+    "initial": 4,
     "frames": [
       {
+        "view": 0,
+        "image": "assets/bucket0-00.webp",
+        "overlay": "assets/bucket0-00-overlay.webp",
+        "pixels": 0
+      },
+      {
+        "view": 5,
+        "image": "assets/bucket0-05.webp",
+        "overlay": "assets/bucket0-05-overlay.webp",
+        "pixels": 0
+      },
+      {
+        "view": 6,
+        "image": "assets/bucket0-06.webp",
+        "overlay": "assets/bucket0-06-overlay.webp",
+        "pixels": 0
+      },
+      {
+        "view": 1,
+        "image": "assets/bucket0-01.webp",
+        "overlay": "assets/bucket0-01-overlay.webp",
+        "pixels": 664
+      },
+      {
         "view": 2,
-        "image": "assets/bowl5-02.webp",
-        "mask": "assets/bowl5-02-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/bowl5-02-overlay.webp"
+        "image": "assets/bucket0-02.webp",
+        "overlay": "assets/bucket0-02-overlay.webp",
+        "pixels": 2291
       },
       {
-        "view": 3,
-        "image": "assets/bowl5-03.webp",
-        "mask": "assets/bowl5-03-mask.webp",
-        "pixels": 0,
-        "overlay": "assets/bowl5-03-overlay.webp"
+        "view": 11,
+        "image": "assets/bucket0-11.webp",
+        "overlay": "assets/bucket0-11-overlay.webp",
+        "pixels": 2251
       },
       {
-        "view": 14,
-        "image": "assets/bowl5-14.webp",
-        "mask": "assets/bowl5-14-mask.webp",
-        "pixels": 1595,
-        "overlay": "assets/bowl5-14-overlay.webp"
+        "view": 13,
+        "image": "assets/bucket0-13.webp",
+        "overlay": "assets/bucket0-13-overlay.webp",
+        "pixels": 2193
       },
       {
-        "view": 26,
-        "image": "assets/bowl5-26.webp",
-        "mask": "assets/bowl5-26-mask.webp",
-        "pixels": 367,
-        "overlay": "assets/bowl5-26-overlay.webp"
+        "view": 25,
+        "image": "assets/bucket0-25.webp",
+        "overlay": "assets/bucket0-25-overlay.webp",
+        "pixels": 1131
+      }
+    ]
+  },
+  {
+    "title": "Bag",
+    "category": "bag0",
+    "instance": "bulge0",
+    "defect": "bulge",
+    "initial": 4,
+    "frames": [
+      {
+        "view": 0,
+        "image": "assets/bag0-00.webp",
+        "overlay": "assets/bag0-00-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 32,
-        "image": "assets/bowl5-32.webp",
-        "mask": "assets/bowl5-32-mask.webp",
-        "pixels": 1605,
-        "overlay": "assets/bowl5-32-overlay.webp"
+        "view": 11,
+        "image": "assets/bag0-11.webp",
+        "overlay": "assets/bag0-11-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 33,
-        "image": "assets/bowl5-33.webp",
-        "mask": "assets/bowl5-33-mask.webp",
-        "pixels": 1855,
-        "overlay": "assets/bowl5-33-overlay.webp"
+        "view": 12,
+        "image": "assets/bag0-12.webp",
+        "overlay": "assets/bag0-12-overlay.webp",
+        "pixels": 0
       },
       {
-        "view": 42,
-        "image": "assets/bowl5-42.webp",
-        "mask": "assets/bowl5-42-mask.webp",
-        "pixels": 1661,
-        "overlay": "assets/bowl5-42-overlay.webp"
+        "view": 5,
+        "image": "assets/bag0-05.webp",
+        "overlay": "assets/bag0-05-overlay.webp",
+        "pixels": 1754
       },
       {
-        "view": 43,
-        "image": "assets/bowl5-43.webp",
-        "mask": "assets/bowl5-43-mask.webp",
-        "pixels": 1628,
-        "overlay": "assets/bowl5-43-overlay.webp"
+        "view": 6,
+        "image": "assets/bag0-06.webp",
+        "overlay": "assets/bag0-06-overlay.webp",
+        "pixels": 3027
+      },
+      {
+        "view": 7,
+        "image": "assets/bag0-07.webp",
+        "overlay": "assets/bag0-07-overlay.webp",
+        "pixels": 2818
+      },
+      {
+        "view": 18,
+        "image": "assets/bag0-18.webp",
+        "overlay": "assets/bag0-18-overlay.webp",
+        "pixels": 2307
+      },
+      {
+        "view": 19,
+        "image": "assets/bag0-19.webp",
+        "overlay": "assets/bag0-19-overlay.webp",
+        "pixels": 1719
       }
     ]
   }
@@ -200,7 +176,7 @@ const PERCEPTION_SHOWCASE = [
     "category": "bag0",
     "title": "Bag",
     "instance": "bag0 / bulge",
-    "note": "Lower-right surface bulge",
+    "note": "Lower-right bulge",
     "query": "assets/det-bag0-query.webp",
     "reference": "assets/det-bag0-ref.webp",
     "heatmap": "assets/det-bag0-heat.webp",
@@ -212,7 +188,7 @@ const PERCEPTION_SHOWCASE = [
     "category": "bottle3",
     "title": "Bottle",
     "instance": "bottle3 / bulge",
-    "note": "Upper-right shoulder protrusion",
+    "note": "Shoulder protrusion",
     "query": "assets/det-bottle3-query.webp",
     "reference": "assets/det-bottle3-ref.webp",
     "heatmap": "assets/det-bottle3-heat.webp",
@@ -224,7 +200,7 @@ const PERCEPTION_SHOWCASE = [
     "category": "bowl5",
     "title": "Bowl",
     "instance": "bowl5 / broken",
-    "note": "Chipped notch on upper-left rim",
+    "note": "Chipped rim notch",
     "query": "assets/det-bowl5-query.webp",
     "reference": "assets/det-bowl5-ref.webp",
     "heatmap": "assets/det-bowl5-heat.webp",

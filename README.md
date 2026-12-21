@@ -30,7 +30,7 @@
 
 Embodied-AD conditions feature reconstruction on normal Gaussian references rendered at the query pose. In online inspection it covers reachable views, then uses follow-up observations to verify the most suspicious coverage view before scoring the object.
 
-![SAPIEN inspection cell and two views of the same defective vase](docs/figures/embodied-ad-teaser.png)
+![SAPIEN inspection cell and two views of the same defective cap](docs/figures/embodied-ad-teaser.png)
 
 Explore the live [interactive project page](https://jam-cc.github.io/Embodied-AD/) (source in [`docs/site/`](docs/site/)) for pose-aligned detection heatmaps, recorded view overlays, 3D geometry, and a synchronized 15-view online acquisition replay.
 

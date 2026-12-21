@@ -1,33 +1,7 @@
 (() => {
   'use strict';
 
-  /* --- 1. Hero robot inspection loop --- */
-  const heroImg = document.querySelector('#hero-cell-image');
-  const heroToggle = document.querySelector('#hero-motion-toggle');
-  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const heroFrames = ACQUISITION_REPLAY.map(f => f.cell).filter(Boolean);
-  let heroIdx = 0;
-  let heroTimer;
-
-  function setHeroMotion(playing) {
-    window.clearInterval(heroTimer);
-    heroTimer = undefined;
-    if (playing && heroFrames.length > 1) {
-      heroTimer = window.setInterval(() => {
-        heroIdx = (heroIdx + 1) % heroFrames.length;
-        heroImg.src = heroFrames[heroIdx];
-      }, 900);
-      heroToggle.textContent = 'Ⅱ Pause robot';
-      heroToggle.setAttribute('aria-pressed', 'true');
-    } else {
-      heroToggle.textContent = '▶ Animate robot';
-      heroToggle.setAttribute('aria-pressed', 'false');
-    }
-  }
-  heroToggle.addEventListener('click', () => setHeroMotion(heroTimer === undefined));
-  setHeroMotion(!prefersReduced);
-
-  /* --- 2. Recorded views with translucent defect overlay --- */
+  /* --- 1. Recorded views with crisp red contour overlay --- */
   const recorded = {
     image: document.querySelector('#recorded-image'),
     overlay: document.querySelector('#recorded-overlay'),
@@ -49,7 +23,7 @@
     const visible = frame.pixels > 0;
     recorded.image.src = frame.image;
     recorded.image.alt = showMask
-      ? `Recorded wrist image of a defective ${example.title.toLowerCase()}, view ${view}, with ground-truth mask overlay (${frame.pixels} annotated pixels)`
+      ? `Recorded wrist image of a defective ${example.title.toLowerCase()}, view ${view}, with defect contour (${frame.pixels} annotated pixels)`
       : `Recorded wrist image of a defective ${example.title.toLowerCase()}, view ${view}`;
     if (showMask && visible && frame.overlay) {
       recorded.overlay.src = frame.overlay;
@@ -60,14 +34,14 @@
     recorded.view.textContent = `VIEW ${view}`;
     recorded.visibility.textContent = visible
       ? `Defect visible · ${frame.pixels.toLocaleString()} px`
-      : 'Defect not visible · 0 px';
+      : 'Defect occluded · 0 px';
     recorded.visibility.classList.toggle('detected', visible);
     recorded.instance.textContent = `${example.category} / ${example.instance}`;
     recorded.range.max = example.frames.length - 1;
     recorded.range.value = frameIndex;
     recorded.range.setAttribute('aria-valuetext', `View ${view}`);
     recorded.mask.setAttribute('aria-pressed', String(showMask));
-    recorded.mask.textContent = showMask ? 'Hide highlight' : 'Highlight defect';
+    recorded.mask.textContent = showMask ? 'Hide contour' : 'Show contour';
     for (const choice of recorded.choices) {
       choice.setAttribute('aria-pressed', String(Number(choice.dataset.case) === caseIndex));
     }
@@ -99,7 +73,7 @@
   });
   renderRecorded();
 
-  /* --- 3. Pose-conditioned perception showcase --- */
+  /* --- 2. Pose-conditioned perception showcase --- */
   const detTabs = [...document.querySelectorAll('[data-det]')];
   function renderPerception(idx) {
     const item = PERCEPTION_SHOWCASE[idx];
@@ -108,8 +82,7 @@
     document.querySelector('#det-heat').src = item.heatmap;
     document.querySelector('#det-gt').src = item.gt;
     document.querySelector('#det-instance').textContent = item.instance;
-    document.querySelector('#det-anom-score').textContent = `Anomaly score: ${item.anomaly_score.toFixed(4)}`;
-    document.querySelector('#det-norm-score').textContent = `Normal fixture: ${item.normal_score.toFixed(4)}`;
+    document.querySelector('#det-anom-score').textContent = `Score: ${item.anomaly_score.toFixed(4)}`;
     document.querySelector('#det-note').textContent = item.note;
     for (const tab of detTabs) {
       tab.setAttribute('aria-pressed', String(Number(tab.dataset.det) === idx));
@@ -122,7 +95,7 @@
     renderPerception(0);
   }
 
-  /* --- 4. Synchronized 15-step online acquisition replay --- */
+  /* --- 3. Synchronized 15-step online acquisition replay --- */
   const replay = {
     cell: document.querySelector('#replay-cell-image'),
     image: document.querySelector('#replay-image'),
@@ -212,7 +185,7 @@
   });
   showReplay(0);
 
-  /* --- 5. Copy BibTeX --- */
+  /* --- 4. Copy BibTeX --- */
   const copy = document.querySelector('#copy-citation');
   const citation = document.querySelector('#bibtex');
   copy.addEventListener('click', async () => {
