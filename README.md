@@ -16,7 +16,7 @@
   <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40"><img alt="RoboIAD-40 on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-RoboIAD--40-FFD21E"></a>
   <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1"><img alt="Demo model release" src="https://img.shields.io/badge/Release-hull--v1-345D82"></a>
   <a href="LICENSE"><img alt="Project code and weights MIT license" src="https://img.shields.io/badge/License-MIT-35765F"></a>
-  <a href="docs/site/"><img alt="Interactive project page source" src="https://img.shields.io/badge/Project-Page-345D82"></a>
+  <a href="https://jam-cc.github.io/Embodied-AD/"><img alt="Interactive project page" src="https://img.shields.io/badge/Project-Page-345D82"></a>
 </p>
 
 **Defect inspection from a robot's point of view.** Embodied-AD detects subtle industrial defects in the views a robot's wrist camera acquires. Its online controller is deliberately simple, leaving learned view acquisition open for future work.
@@ -32,7 +32,7 @@ Embodied-AD conditions feature reconstruction on normal Gaussian references rend
 
 ![SAPIEN inspection cell and two views of the same defective vase](docs/figures/embodied-ad-teaser.png)
 
-Open `docs/site/index.html` for the interactive project page with recorded views, 3D geometry and an online replay.
+Explore the live [interactive project page](https://jam-cc.github.io/Embodied-AD/) (source in [`docs/site/`](docs/site/)) for pose-aligned detection heatmaps, recorded view overlays, 3D geometry, and a synchronized 15-view online acquisition replay.
 
 ## RoboIAD-40
 

@@ -5,9 +5,11 @@ const unpack = (s, Type) => new Type(Uint8Array.from(atob(s), c=>c.charCodeAt(0)
 const pos = unpack(mesh.vertices, Int16Array), normal = unpack(mesh.normals, Int8Array);
 const faces = unpack(mesh.faces, Uint16Array);
 const x = new Float32Array(pos.length/3), y = x.slice(), z = x.slice(), light = x.slice();
-let az=1.12, el=.25, active=null, rotating=false, drag=null, last=0, pending=false;
+let az=1.12, el=.25, active=32, rotating=false, drag=null, last=0, pending=false;
 let frame, depth;
 const pi=Math.PI, deg = a => Math.round(a*180/pi)+'°';
+const pxFor = id => (typeof VIEW_PIXELS !== 'undefined' && VIEW_PIXELS[String(id)]) || 0;
+
 function draw(time){
   pending=false;
   if(rotating){
@@ -20,7 +22,6 @@ function draw(time){
   pixels.fill(0);
   const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el);
   const scale=Math.min((h-110*w/canvas.clientWidth)/.176,w/.19)/350000;
-  // Orthographic projection in a Z-up frame. Transform normals for a fixed studio light.
   for(let i=0,j=0;i<x.length;i++,j+=3){
     const r=ca*pos[j]+sa*pos[j+1], nr=ca*normal[j]+sa*normal[j+1];
     x[i]=w*.5+scale*(ca*pos[j+1]-sa*pos[j]);
@@ -30,7 +31,6 @@ function draw(time){
     light[i]=.47+.0036*(-.65*nx+.72*ny+.73*nz)+.11*(1-Math.abs(nz)/127);
   }
   const show=$('#mask').checked;
-  // Barycentric interpolation with per-pixel depth handles the interior and lip.
   for(let i=0;i<faces.length;i+=3){
     const a=faces[i],b=faces[i+1],c=faces[i+2], ax=x[a],ay=y[a];
     const bx=x[b]-ax,by=y[b]-ay,cx=x[c]-ax,cy=y[c]-ay;
@@ -57,6 +57,17 @@ function draw(time){
 function schedule(){
   if(!pending){pending=true;requestAnimationFrame(draw)}
 }
+function updateThumb(id){
+  if(id===null)return;
+  const pad=String(id).padStart(3,'0');
+  const px=pxFor(id);
+  $('#thumb-img').src='views/v'+pad+'.webp';
+  $('#thumb-img').alt='Recorded wrist-camera capture for view '+pad;
+  $('#thumb-title').textContent='Recorded capture · v'+pad;
+  const badge=$('#thumb-badge');
+  badge.textContent=px>0?('Defect visible · '+px.toLocaleString()+' px'):'Defect occluded · 0 px';
+  badge.className='badge'+(px>0?' vis':'');
+}
 function update(play=false,id=null){
   active=id;
   rotating=play;
@@ -64,17 +75,19 @@ function update(play=false,id=null){
   $('#play').textContent=play?'Ⅱ Pause':'▶ Rotate';
   for(const dot of $('#plot').children)dot.setAttribute('aria-pressed',String(+dot.dataset.id===id));
   $('output').textContent=id===null?(play?'Auto rotation':'Free orbit'):'v'+String(id).padStart(3,'0')+' · '+deg(az)+' azimuth · '+deg(el)+' elevation';
+  updateThumb(id);
   schedule();
 }
 for(const [id,a,e] of mesh.poses){
   const dot=document.createElement('button');
+  const px=pxFor(id);
   dot.dataset.id=id;
-  dot.title='View '+id+' · '+deg(a)+' azimuth · '+deg(e)+' elevation';
+  if(px>0)dot.className='visible';
+  dot.title='View '+id+' · '+(px>0?'visible ('+px+' px)':'occluded')+' · '+deg(a)+' az · '+deg(e)+' el';
   dot.setAttribute('aria-label',dot.title);
   dot.style.left=(50+a*50/pi)+'%';
   dot.style.top=(100-e*200/pi)+'%';
   dot.onclick=event=>{
-    // Resolve overlapping hit areas by proximity. Keyboard activation uses focus.
     let selected=dot;
     if(event.detail){
       let best=Infinity;
@@ -89,8 +102,10 @@ for(const [id,a,e] of mesh.poses){
   };
   $('#plot').append(dot);
 }
+const initView=mesh.poses.find(p=>p[0]===32);
+if(initView){az=initView[1];el=initView[2];}
 $('#play').onclick=()=>update(!rotating);
-$('#reset').onclick=()=>{az=1.12;el=.25;update()};
+$('#reset').onclick=()=>{if(initView){az=initView[1];el=initView[2];update(false,32)}else{az=1.12;el=.25;update()}};
 $('#mask').onchange=schedule;
 function orbit(dx,dy){
   az-=dx*.012;
