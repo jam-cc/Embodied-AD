@@ -10,7 +10,7 @@ The `hull-v1` release provides visual-hull 3D Gaussian Splatting (3DGS) referenc
 | `models/{bag0,bottle3,bowl5}/` | One detector and four hull-initialized 3DGS references per category, with full-precision weights and provenance |
 | `weights/` | Shared DINOv2 ViT-B/14 backbone with register tokens |
 | `examples/` | Six scored fixtures and twelve example normal captures |
-| `scripts/` and `tests/` | Bundle verification, inference, reference building, detector training, threshold calibration and regression checks |
+| `scripts/` and `tests/` | Inference, reference building, detector training, threshold calibration and regression checks |
 
 ## Setup and inference outputs
 

@@ -15,7 +15,6 @@ import os, sys, math, json, argparse, time
 import numpy as np, torch, cv2
 import torch.nn.functional as F
 from PIL import Image
-from gsplat import rasterization
 from roboiad import model as RD
 from roboiad.runtime import Inspector
 from roboiad.readout import active_readout
@@ -31,6 +30,7 @@ OUTD = ROOT / "outputs" / "eval"
 DBG = ROOT / "outputs" / "debug"
 
 def render_w2c(p, w2c, K, W, H, dev, bg=1.0):
+    from gsplat import rasterization
     means=p["means"]; quats=F.normalize(p["quats"],dim=-1); scales=torch.exp(p["scales"])
     opac=torch.sigmoid(p["opacities"]); cols=p["colors"]
     shd=int(round(cols.shape[1]**0.5))-1 if cols.dim()>=3 and cols.shape[1]>1 else 0  # Infer SH degree from the number of coefficients
