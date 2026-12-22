@@ -17,15 +17,16 @@ function draw(time){
     last=time;
     schedule();
   }
+  if(!frame)return;
   const w=canvas.width, h=canvas.height, pixels=frame.data;
   depth.fill(-Infinity);
   pixels.fill(0);
   const ca=Math.cos(az), sa=Math.sin(az), ce=Math.cos(el), se=Math.sin(el);
-  const scale=Math.min((h-110*w/canvas.clientWidth)/.176,w/.19)/350000;
+  const scale=Math.min((h-60*w/canvas.clientWidth)/.176,w/.19)/350000;
   for(let i=0,j=0;i<x.length;i++,j+=3){
     const r=ca*pos[j]+sa*pos[j+1], nr=ca*normal[j]+sa*normal[j+1];
     x[i]=w*.5+scale*(ca*pos[j+1]-sa*pos[j]);
-    y[i]=h*.469+scale*(se*r-ce*pos[j+2]);
+    y[i]=h*.5+scale*(se*r-ce*pos[j+2]);
     z[i]=ce*r+se*pos[j+2];
     const nx=ca*normal[j+1]-sa*normal[j], ny=ce*normal[j+2]-se*nr, nz=ce*nr+se*normal[j+2];
     light[i]=.47+.0036*(-.65*nx+.72*ny+.73*nz)+.11*(1-Math.abs(nz)/127);
@@ -53,60 +54,61 @@ function draw(time){
     }
   }
   ctx.putImageData(frame,0,0);
+  canvas.classList.add("ready");
 }
 function schedule(){
   if(!pending){pending=true;requestAnimationFrame(draw)}
 }
-function updateThumb(id){
-  if(id===null)return;
-  const pad=String(id).padStart(3,'0');
-  const px=pxFor(id);
-  $('#thumb-img').src='views/v'+pad+'.webp';
-  $('#thumb-img').alt='Recorded wrist-camera capture for view '+pad;
-  $('#thumb-title').textContent='Recorded capture · v'+pad;
-  const badge=$('#thumb-badge');
-  badge.textContent=px>0?('Defect visible · '+px.toLocaleString()+' px'):'Defect occluded · 0 px';
-  badge.className='badge'+(px>0?' vis':'');
-}
+let recorded=32;
 function update(play=false,id=null){
   active=id;
   rotating=play;
   last=performance.now();
-  $('#play').textContent=play?'Ⅱ Pause':'▶ Rotate';
+  $('#play').textContent=play?'Pause':'Rotate';
+  $('#play').setAttribute('aria-pressed',String(play));
+  if(id!==null){
+    recorded=id;
+    $('#pose').value=id;
+    const num=String(id).padStart(2,'0');
+    $('#thumb-img').src='recordings/v0'+num+'.png';
+    $('#truth').src='masks/v0'+num+'.png';
+    $('#thumb-img').alt='Wrist camera at view '+num+(pxFor(id)?', defect visible':', no visible defect');
+    $('#thumb-badge').textContent=pxFor(id)?'Visible':'Hidden';
+    $('#thumb-note').textContent=pxFor(id).toLocaleString()+' annotated pixels';
+    $('#thumb-title').textContent='Wrist camera · '+num;
+  }
+  $('#mode').textContent=id===null?'Free orbit · select a view to realign':'Drag to rotate';
+  $('output').textContent=id===null?'Camera held at view '+String(recorded).padStart(2,'0'):
+    'View '+String(id).padStart(2,'0')+' · '+deg(az)+' az · '+deg(el)+' el';
   for(const dot of $('#plot').children)dot.setAttribute('aria-pressed',String(+dot.dataset.id===id));
-  $('output').textContent=id===null?(play?'Auto rotation':'Free orbit'):'v'+String(id).padStart(3,'0')+' · '+deg(az)+' azimuth · '+deg(el)+' elevation';
-  updateThumb(id);
   schedule();
+}
+function selectView(index){
+  const id=(index+mesh.poses.length)%mesh.poses.length;
+  [,az,el]=mesh.poses.find(p=>p[0]===id);
+  update(false,id);
 }
 for(const [id,a,e] of mesh.poses){
   const dot=document.createElement('button');
-  const px=pxFor(id);
   dot.dataset.id=id;
-  if(px>0)dot.className='visible';
-  dot.title='View '+id+' · '+(px>0?'visible ('+px+' px)':'occluded')+' · '+deg(a)+' az · '+deg(e)+' el';
+  if(pxFor(id)) dot.className='visible';
+  dot.title='View '+id+' · '+(pxFor(id)?'visible':'hidden')+' · '+deg(a)+' az · '+deg(e)+' el';
   dot.setAttribute('aria-label',dot.title);
-  dot.style.left=(50+a*50/pi)+'%';
-  dot.style.top=(100-e*200/pi)+'%';
-  dot.onclick=event=>{
-    let selected=dot;
-    if(event.detail){
-      let best=Infinity;
-      for(const candidate of $('#plot').children){
-        const rect=candidate.getBoundingClientRect();
-        const distance=Math.hypot(event.clientX-rect.x-rect.width/2,event.clientY-rect.y-rect.height/2);
-        if(distance<best){selected=candidate;best=distance}
-      }
-    }
-    const view=mesh.poses.find(p=>p[0]===+selected.dataset.id);
-    az=view[1];el=view[2];update(false,view[0]);
-  };
+  dot.onclick=()=>selectView(id);
   $('#plot').append(dot);
 }
-const initView=mesh.poses.find(p=>p[0]===32);
-if(initView){az=initView[1];el=initView[2];}
+$('#prev').onclick=()=>selectView(recorded-1);
+$('#next').onclick=()=>selectView(recorded+1);
+$('#pose').oninput=e=>selectView(+e.target.value);
+$('#hidden').onclick=()=>selectView(0);
+$('#visible').onclick=()=>selectView(32);
 $('#play').onclick=()=>update(!rotating);
-$('#reset').onclick=()=>{if(initView){az=initView[1];el=initView[2];update(false,32)}else{az=1.12;el=.25;update()}};
-$('#mask').onchange=schedule;
+$('#reset').onclick=()=>{ $('#mask').checked=true; $('#mask').onchange(); selectView(32); };
+$('#mask').onchange=()=>{
+  $('#truth').style.visibility=$('#mask').checked?'visible':'hidden';
+  schedule();
+};
+selectView(32);
 function orbit(dx,dy){
   az-=dx*.012;
   el=Math.min(1.56,Math.max(-1.56,el+dy*.012));
@@ -127,11 +129,18 @@ canvas.onkeydown=e=>{
   const delta={ArrowUp:[0,10],ArrowDown:[0,-10],ArrowRight:[10,0],ArrowLeft:[-10,0]}[e.key];
   if(delta){e.preventDefault();orbit(...delta)}
 };
-new ResizeObserver(()=>{
+// Offscreen frames can defer animation callbacks until the first scroll.
+function resize(){
+  if (!canvas.clientWidth || !canvas.clientHeight) return;
   const ratio=Math.min(2,Math.max(1.5,devicePixelRatio),1250/canvas.clientWidth);
-  canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio));
-  canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio));
+  const width=Math.round(canvas.clientWidth*ratio), height=Math.round(canvas.clientHeight*ratio);
+  if(frame && canvas.width===width && canvas.height===height)return;
+  canvas.width=width;
+  canvas.height=height;
   frame=ctx.createImageData(canvas.width,canvas.height);
   depth=new Float32Array(canvas.width*canvas.height);
-  update(rotating,active);
-}).observe(canvas);
+  if(rotating)schedule();
+  else draw(performance.now());
+}
+resize();
+new ResizeObserver(resize).observe(canvas);

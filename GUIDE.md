@@ -2,6 +2,8 @@
 
 The `hull-v1` release provides visual-hull 3D Gaussian Splatting (3DGS) references and known-pose anomaly detection. It includes demo checkpoints (3 of 40 categories) trained on synthetic data. For a physical inspection setup, build references from normal captures of the target object, adapt the detector, and calibrate thresholds on held-out normal data.
 
+For camera policies, custom detectors, motion limits and paired evaluations, see the [active inspection API](docs/ACTIVE_API.md). Its RGB examples run independently of the trained weights.
+
 ## Package contents
 
 | Path | Contents |

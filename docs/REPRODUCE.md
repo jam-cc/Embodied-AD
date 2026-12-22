@@ -1,5 +1,7 @@
 # Reproduce Embodied-AD
 
+Use the [active inspection API](ACTIVE_API.md) for independent controllers and detectors on recorded or simulated observations. For a trained Embodied-AD example, start here. The released models cover `bag0`, `bottle3` and `bowl5` with supplied poses. The full 40-category model bank and passive registration module are outside this release.
+
 ## Run the examples
 
 Use Python 3.10 on Linux. Create a virtual environment. For live rendering use a CUDA-enabled PyTorch build matching your local CUDA toolkit, a C++ compiler and Ninja. The tested CUDA build uses PyTorch 2.6.0 and torchvision 0.21.0 with CUDA 12.4.
@@ -23,7 +25,7 @@ python -m unittest discover -s tests -v
 CUDA_VISIBLE_DEVICES=0 python scripts/smoke_test.py
 ```
 
-For a single anomaly map and score, run:
+Generate a single anomaly map and score with the following command.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python scripts/infer.py --case examples/bag0/anomaly/case.json --out outputs/bag0_anomaly
@@ -43,16 +45,16 @@ This command evaluates the release with known poses. The paper's passive protoco
 
 ## Run an online episode
 
-Follow the simulator README to install SAPIEN and supply the Panda URDF. Extract `online/geometry/bag0.tar.gz` into the simulator's `online/objects/` directory. Extract `offline/shards/bag0.tar` into the GitHub checkout's `data/` directory. The runner reads camera geometry and the instance list from this shard. It acquires new RGB observations through SAPIEN. The simulator provides product silhouettes.
+For the calibrated Embodied-AD pipeline, install the backbone and category model as above. Follow [online setup](ACTIVE_API.md#online-control) through simulator installation and data preparation, including the Panda URDF. Use the same shell and GPU selection. The runner uses training camera geometry and the test instance list from the offline shard, then acquires fresh wrist images and privileged silhouettes in SAPIEN.
 
 ```bash
 python -m pip install -r requirements-online.txt
-export PYTHONPATH=/path/to/RoboIAD-40/online
+export PYTHONPATH="$PWD/snapshot/online"
 export ROBOIAD_DATA="$PWD/data"
-CUDA_VISIBLE_DEVICES=0 RENDER_GPU=0 python free_explore.py --cls bag0 --spp 4 --limit 1
+python free_explore.py --cls bag0 --spp 4 --limit 1
 ```
 
-Use the default 48 samples per pixel and omit `--limit` for all test instances in a category. Single-instance runs cannot estimate AUROC. Results and class-specific calibration caches go to `outputs/eval`. Clear those caches when changing checkpoints or scene assets. The policy uses simulator IK and models motion time. It does not command hardware.
+For the whole test category, omit `--limit` and use the default 48 samples per pixel. A single instance cannot estimate AUROC. Outputs and fingerprinted calibration caches live in `outputs/eval`. The runner checks sampled motion by default. Only use `--paper-ik` for historical simulation replay. It disables the additional path checks and cannot be combined with motion caps. See [budget accounting and limitations](ACTIVE_API.md#budgets-and-motion).
 
 ## Train from normal data
 

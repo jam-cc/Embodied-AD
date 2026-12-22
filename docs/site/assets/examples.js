@@ -175,38 +175,23 @@ const PERCEPTION_SHOWCASE = [
   {
     "category": "bag0",
     "title": "Bag",
-    "instance": "bag0 / bulge",
     "note": "Lower-right bulge",
     "query": "assets/det-bag0-query.webp",
-    "reference": "assets/det-bag0-ref.webp",
-    "heatmap": "assets/det-bag0-heat.webp",
-    "gt": "assets/det-bag0-gt.webp",
-    "anomaly_score": 0.4159,
-    "normal_score": 0.3344
+    "gt": "assets/det-bag0-gt.webp"
   },
   {
     "category": "bottle3",
     "title": "Bottle",
-    "instance": "bottle3 / bulge",
     "note": "Shoulder protrusion",
     "query": "assets/det-bottle3-query.webp",
-    "reference": "assets/det-bottle3-ref.webp",
-    "heatmap": "assets/det-bottle3-heat.webp",
-    "gt": "assets/det-bottle3-gt.webp",
-    "anomaly_score": 0.4517,
-    "normal_score": 0.3507
+    "gt": "assets/det-bottle3-gt.webp"
   },
   {
     "category": "bowl5",
     "title": "Bowl",
-    "instance": "bowl5 / broken",
     "note": "Chipped rim notch",
     "query": "assets/det-bowl5-query.webp",
-    "reference": "assets/det-bowl5-ref.webp",
-    "heatmap": "assets/det-bowl5-heat.webp",
-    "gt": "assets/det-bowl5-gt.webp",
-    "anomaly_score": 0.3649,
-    "normal_score": 0.2994
+    "gt": "assets/det-bowl5-gt.webp"
   }
 ];
 const ACQUISITION_REPLAY = [

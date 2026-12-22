@@ -1,61 +1,100 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RoboIAD-40 · Vase inspection</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboIAD-40 · Inspect a vase</title>
+<script src="../retry-images.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#162d49;font:14px/1.45 system-ui,sans-serif}
-main{display:grid;grid-template-columns:1fr minmax(310px,39%);height:100dvh;min-height:460px;border:1px solid #d8e0ea;border-radius:14px;overflow:hidden}
-section{position:relative;background:radial-gradient(ellipse at center,#fff,#edf3fa);min-width:0}
-canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
-button{font:inherit;color:inherit;background:white;border:1px solid #cfdae7;border-radius:8px;cursor:pointer;padding:6px 12px}
-button:hover{background:#edf4ff}button:focus-visible,canvas:focus-visible{outline:3px solid #4499ee;outline-offset:-3px}
-nav{position:absolute;bottom:14px;display:flex;gap:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
-#play{background:#184e89;color:white;border-color:transparent;min-width:96px}
-header{position:absolute;top:14px;left:16px;pointer-events:none;font-weight:600;background:#ffffffcc;padding:4px 10px;border-radius:6px;backdrop-filter:blur(4px);font-family:ui-monospace,monospace;font-size:12px}
-aside{padding:clamp(14px,2.2vw,24px);display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:auto}
-p{margin:0;color:#50647c;font-size:12.5px}
-label{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;font-size:13.5px}
-input{width:16px;height:16px;accent-color:#15497e;margin:0}
-i{display:inline-block;background:#ee931f;width:10px;height:10px;border-radius:50%;vertical-align:middle}
-h2{margin:4px 0 0;border-top:1px solid #e0e5eb;padding-top:10px;font-size:15px}
-.legend{display:flex;gap:12px;font-size:11.5px;color:#50647c;align-items:center}
-.legend span{display:inline-flex;align-items:center;gap:5px}
-.dot-vis,.dot-occ{width:8px;height:8px;border-radius:50%;display:inline-block}
-.dot-vis{background:#d98218}.dot-occ{background:#4b749f}
-#plot{position:relative;height:96px;margin:2px 8px 0;background:linear-gradient(#e5ebf2 1px,transparent 1px) 0 0/100% 33%;border-bottom:1px solid #bdccdd}
-#plot button{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border:none;background:transparent;border-radius:50%;padding:0}
-#plot button:after{display:block;content:"";margin:auto;width:7px;height:7px;border-radius:50%;background:#4b749f;box-shadow:0 0 0 1px white}
-#plot button.visible:after{background:#d98218}
-#plot button:is(:hover,:focus-visible,[aria-pressed=true]){z-index:2}
-#plot button:is(:hover,:focus-visible,[aria-pressed=true]):after{background:#111c2b;width:11px;height:11px;box-shadow:0 0 0 2px #f0c276}
-small{display:flex;justify-content:space-between;color:#526983;font-size:11px}
-output{font-size:12.5px;font-variant-numeric:tabular-nums;color:#184e89;font-weight:600}
-.thumb-card{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center;padding:8px;border:1px solid #dbe3ec;border-radius:9px;background:#f7f9fc;margin-top:2px}
-.thumb-card img{width:112px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;display:block}
-.thumb-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
-.thumb-meta strong{font-size:12.5px;color:#111c2b}
-.badge{display:inline-block;width:fit-content;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#e2e8f0;color:#334155}
-.badge.vis{background:#fef3c7;color:#9a5204}
-@media(max-width:639px){main{grid-template-columns:100%;grid-template-rows:270px auto;min-height:660px}aside{gap:6px;padding:12px 16px}#plot{height:82px}h2{padding-top:7px;margin-top:1px}nav{bottom:8px}header{font-size:11px;top:8px;left:10px}}
-</style></head><body>
-<main><section>
-<canvas tabindex="0" aria-label="3D vase. Drag or use arrow keys to orbit."></canvas>
-<header>vase3 &nbsp;/&nbsp; bulge0</header>
-<nav><button id="play">▶ Rotate</button><button id="reset">Reset</button></nav>
-</section><aside>
-<label><input type="checkbox" id="mask" checked><i></i> Highlight anomaly mesh</label>
-<p>Amber marks 2,574 annotated faces. Drag the mesh or select any recorded camera pose below.</p>
-<h2>48 recorded camera poses</h2>
-<div class="legend"><span><b class="dot-vis"></b>Defect visible (44)</span><span><b class="dot-occ"></b>Occluded (4)</span></div>
-<div id="plot" role="group" aria-label="Camera directions by azimuth and elevation"></div>
-<small><span>−180°</span><span>Azimuth</span><span>+180°</span></small>
-<output></output>
-<div class="thumb-card" id="thumb-card">
-  <img id="thumb-img" src="views/v032.webp" width="112" height="84" alt="Recorded wrist-camera capture for view 32">
-  <div class="thumb-meta">
-    <strong id="thumb-title">Recorded capture · v032</strong>
-    <span id="thumb-badge" class="badge vis">Defect visible · 9,115 px</span>
-    <p id="thumb-note">Matched SAPIEN wrist-camera view at the selected camera direction.</p>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 Arial,sans-serif;color:#102033}
+main{height:100dvh;background:#f3f6f7;border-radius:14px;display:flex;flex-direction:column;padding:18px;gap:14px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1;min-height:0}
+section{position:relative;border-radius:9px;overflow:hidden;min-height:0;background:radial-gradient(ellipse at center,#fff,#d9e4ed)}
+section+section{background:#576274}
+canvas,img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+canvas{cursor:grab;touch-action:none}
+canvas:not(.ready){background:url(initial.webp) center / contain no-repeat}
+canvas:active{cursor:grabbing}
+label,button,output{font:inherit;font-size:14px;font-weight:600;color:inherit}
+label,button,input{cursor:pointer;touch-action:manipulation}
+button{padding:8px 12px;border:1px solid #cedae4;border-radius:7px;background:white}
+button:hover{color:#006e67;border-color:#006e67}
+button[aria-pressed=true]{background:#006e67;border-color:#006e67;color:white}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #2082cd;outline-offset:-3px}
+header,nav,label,footer,.controls,.tools,.selection{display:flex;align-items:center;gap:8px}
+header,nav,footer,.controls{justify-content:space-between}
+header,footer{position:absolute;left:14px;right:14px;pointer-events:none}
+header{top:12px}footer{bottom:12px}
+section+section header,section+section footer{color:white;text-shadow:0 1px 4px #0d1f33}
+header strong{letter-spacing:-.02em}
+footer{font-size:13px}
+#thumb-badge{border-radius:4px;background:#14273bda;font-size:13px;padding:4px 8px;font-weight:600}
+input{accent-color:#006e67;margin:0}
+label{white-space:nowrap;margin-left:6px}
+label input{width:16px;height:16px}
+output{font-variant-numeric:tabular-nums;color:#005c56}
+#plot{flex:1;display:flex;height:38px;gap:2px}
+#plot button{flex:1;border:0;background:transparent;border-radius:3px;padding:0;position:relative}
+#plot button:after{content:"";position:absolute;inset:12px 2px;background:#a4b2bd;border-radius:2px}
+#plot .visible:after{background:#f1b15a}
+#plot button:hover:after,#plot button[aria-pressed=true]:after{background:#006e67;inset:5px 1px}
+#pose{display:none}
+nav>button{min-width:38px;padding:6px}
+#play{min-width:74px}
+@media(max-width:850px){
+  main{padding:12px;gap:10px}button,label,output,header strong{font-size:13px}button{padding:7px}
+  #plot{display:none}#pose{display:block;flex:1;min-width:0}
+  .selection,.tools{gap:4px}label{margin-left:3px;gap:3px}
+}
+@media(max-width:700px){
+  .panels{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px}
+  header,footer{left:10px;right:10px;font-size:12px}header{top:8px}footer{bottom:8px}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tools{grid-column:1/-1;justify-content:space-between}
+  .selection{grid-column:1/-1;grid-row:2;justify-content:space-between}
+  output{text-align:center;grid-column:1/-1;grid-row:3;font-size:12px}
+  #thumb-badge{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="panels">
+    <section>
+      <canvas tabindex="0" aria-label="Drag the 3D vase or use the arrow keys to orbit"></canvas>
+      <header><strong>3D mesh</strong><span>vase3 / bulge0</span></header>
+      <footer id="mode">Drag to rotate</footer>
+    </section>
+    <section>
+      <img id="thumb-img" src="recordings/v032.png" alt="Wrist camera at view 32">
+      <img id="truth" alt="" src="masks/v032.png" style="filter:url(#outline)">
+      <svg width="0" height="0" aria-hidden="true">
+        <filter id="outline" color-interpolation-filters="sRGB">
+          <feColorMatrix type="luminanceToAlpha" result="mask"/>
+          <feMorphology operator="dilate" radius="1.8" in="mask" result="outer"/>
+          <feMorphology operator="erode" radius="1" in="mask" result="inner"/>
+          <feComposite operator="out" in="outer" in2="inner" result="edge"/>
+          <feFlood flood-color="#ff443a"/>
+          <feComposite operator="in" in2="edge"/>
+        </filter>
+      </svg>
+      <header><strong id="thumb-title">Wrist camera · 32</strong><span id="thumb-badge"></span></header>
+      <footer id="thumb-note"></footer>
+    </section>
   </div>
-</div>
-</aside></main>
-<script src="mesh.js"></script><script src="views.js"></script><script src="viewer.js"></script></body></html>
+  <div class="controls">
+    <div class="tools"><button id="play">Rotate</button><button id="reset">Reset</button><label><input type="checkbox" id="mask" checked>Highlight defect</label></div>
+    <output aria-live="polite"></output>
+    <div class="selection"><button id="hidden">Hidden view</button><button id="visible">Visible view</button></div>
+  </div>
+  <nav aria-label="48 recorded camera poses">
+    <button id="prev" aria-label="Previous recorded view">←</button>
+    <div id="plot" role="group" aria-label="Camera views in recording order. Amber marks visible defects."></div>
+    <input id="pose" type="range" min="0" max="47" value="32" aria-label="Recorded camera view">
+    <button id="next" aria-label="Next recorded view">→</button>
+  </nav>
+</main>
+<script src="mesh.js"></script><script src="views.js?v=2"></script><script src="viewer.js?v=2"></script>
+</body>
+</html>

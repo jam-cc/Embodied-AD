@@ -2,261 +2,344 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Embodied-AD and RoboIAD-40 (AAAI 2027). Industrial anomaly detection through robotic view acquisition.">
-  <title>Embodied-AD — Industrial Anomaly Detection through Robotic View Acquisition</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="assets/examples.js" defer></script>
-  <script src="site.js" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Embodied-AD · Industrial Anomaly Detection through Robotic View Acquisition</title>
+  <meta name="description" content="Detect industrial anomalies with pose-matched normal renders. Explore RoboIAD-40, a multi-view dataset and simulator for robotic inspection. AAAI 2027.">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="retry-images.js"></script>
+  <script defer src="assets/examples.js?v=2"></script>
+  <script defer src="assets/trace/metadata.js?v=2"></script>
+  <script defer src="site.js?v=2"></script>
 </head>
 <body>
-  <a class="skip" href="#demonstration">Skip to visual examples</a>
-
-  <header class="masthead">
-    <div class="venue-row">
-      <span class="venue-pill">AAAI 2027</span>
-      <span class="eyebrow">Embodied Industrial Anomaly Detection</span>
-    </div>
-    <h1>Embodied-AD</h1>
-    <p class="subtitle">Industrial Anomaly Detection through Robotic View Acquisition</p>
-    <p class="authors">Xi Jiang <i>·</i> Zesheng Yang <i>·</i> Bingzhang Hu <i>·</i> Feng Zheng</p>
-    <p class="affiliations">Southern University of Science and Technology <i>·</i> Spatialtemporal AI <i>·</i> Anhui Institute of Optics and Fine Mechanics, Chinese Academy of Sciences</p>
-    <nav class="resource-links" aria-label="Project resources">
-      <a class="primary" href="https://arxiv.org/abs/2612.24290">Paper (arXiv) <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/jam-cc/Embodied-AD">Code <span aria-hidden="true">↗</span></a>
-      <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40">RoboIAD-40 Dataset &amp; Sim <span aria-hidden="true">↗</span></a>
+<a class="skip" href="#demonstration">Skip to demonstration</a>
+<header id="top" class="wrap">
+  <div class="topline">
+    <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M2 11V3h8m12 0h8v8m0 10v8h-8m-12 0H2v-8"/><circle cx="16" cy="16" r="7"/><circle fill="currentColor" cx="16" cy="16" r="1.6"/></svg> AAAI 2027</span>
+    <nav aria-label="Sections">
+      <a href="#method">Method</a><a href="#comparison">Comparison</a><a href="#benchmark">Results</a>
+      <a href="#dataset">Dataset</a><a href="#replay">Replay</a><a href="#start">Experiments</a><a href="#citation">Cite</a>
     </nav>
-    <p class="tldr">
-      <strong>0.919</strong> Object AUROC &nbsp;·&nbsp; <strong>15.1</strong> views / object &nbsp;·&nbsp; <strong>2.44×</strong> modeled speedup on 40-category RoboIAD-40
-    </p>
-  </header>
-
-  <main class="container">
-    <section class="hero-grid" id="demonstration" aria-labelledby="hero-title">
-      <article class="card cell-card">
-        <div class="card-head">
-          <span class="eyebrow">SAPIEN Inspection Cell</span>
-          <span class="meta-tag">Franka Panda · Wrist RGB</span>
-        </div>
-        <div class="media-frame">
-          <img src="assets/inspection-cell.webp" width="960" height="720" fetchpriority="high" alt="Simulated Franka Panda robot arm with a wrist-mounted ring-light camera inspecting a product on a conveyor">
-        </div>
-        <div class="card-foot">
-          <h2 id="hero-title">Defect inspection from a robot&rsquo;s point of view</h2>
-          <p>The same industrial defect can be completely hidden from one pose and clearly exposed from another. Embodied-AD unifies pose-aligned detection with active view acquisition.</p>
-        </div>
-      </article>
-
-      <article class="card viewer-card">
-        <div class="card-head">
-          <span class="eyebrow">Viewpoint-Dependent Visibility</span>
-          <div class="seg-buttons" id="case-buttons" role="group" aria-label="Select an object">
-            <button type="button" data-case="0" aria-pressed="true">Cap</button>
-            <button type="button" data-case="1" aria-pressed="false">Bucket</button>
-            <button type="button" data-case="2" aria-pressed="false">Bag</button>
-          </div>
-        </div>
-        <div class="media-frame viewer-stage">
-          <img id="recorded-image" src="assets/cap0-24.webp" width="960" height="720" alt="Recorded wrist-camera image of a defective cap, view 24">
-          <img id="recorded-overlay" class="mask-overlay" src="assets/cap0-24-overlay.webp" width="960" height="720" alt="" hidden>
-          <span class="view-pill" id="view-id">VIEW 24</span>
-        </div>
-        <div class="viewer-meta" aria-live="polite">
-          <span id="visibility" class="vis-status detected">Defect visible · 1,035 px</span>
-          <span id="instance" class="mono">cap0 / hole0</span>
-        </div>
-        <div class="viewer-controls">
-          <button type="button" id="previous-view" aria-label="Previous recorded view">←</button>
-          <input id="recorded-position" type="range" min="0" max="7" value="4" aria-label="Select recorded camera view">
-          <button type="button" id="next-view" aria-label="Next recorded view">→</button>
-          <button type="button" id="mask-toggle" aria-pressed="false">Show contour</button>
-        </div>
-      </article>
-    </section>
-
-    <section class="section" id="method" aria-labelledby="method-title">
-      <div class="section-heading">
-        <span class="eyebrow kicker">Method</span>
-        <h2 id="method-title">Pose-conditioned reference comparison</h2>
-        <p>Reconstruct normal 3D Gaussian templates from calibrated normal captures, render pose-aligned normal references at any query pose, and localize surface anomalies via conditioned feature reconstruction.</p>
+  </div>
+  <h1>Embodied<span>-AD</span></h1>
+  <p class="subtitle">Industrial Anomaly Detection through Robotic View Acquisition</p>
+  <p class="authors">Xi&nbsp;Jiang <i>·</i> Zesheng&nbsp;Yang <i>·</i> Bingzhang&nbsp;Hu <i>·</i> Feng&nbsp;Zheng</p>
+  <p class="affiliations">Southern University of Science and Technology <i>·</i> Spatialtemporal AI <i>·</i> Anhui Institute of Optics and Fine Mechanics, Chinese Academy of Sciences</p>
+  <nav class="links" aria-label="Resources">
+    <a href="#method">How it works ↓</a>
+    <a href="#dataset" class="try">Explore RoboIAD-40 ↓</a>
+    <a href="https://arxiv.org/abs/2612.24290">Paper ↗</a>
+    <a href="https://github.com/jam-cc/Embodied-AD">Code ↗</a>
+    <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40">Data ↗</a>
+    <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">Models ↗</a>
+  </nav>
+</header>
+<main>
+  <section id="demonstration" class="wrap" aria-labelledby="intro">
+    <div class="inspection">
+      <div class="cell">
+        <img src="assets/bag0-inspection.webp" alt="A simulated Panda arm aims its wrist camera at a red bag on a conveyor." width="1440" height="1008" fetchpriority="high">
+        <svg viewBox="0 0 540 378" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <path d="M224 212 L296 223 L296 285 Z" fill="#6fffe3" opacity=".19"/>
+          <path d="M224 212 L296 223 M224 212 L296 285" stroke="#96ffed" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
+          <path d="M296 247v-16h16m34 0h16v16m0 26v16h-16m-34 0h-16v-16" stroke="#9cfff0" stroke-width="2.5" fill="none"/>
+          <circle cx="224" cy="212" r="5" fill="#adfff0"/>
+          <path d="M224 212l69-87h132" stroke="white" fill="none" stroke-width="1.7"/>
+          <text x="293" y="115" font-size="20" fill="white" font-weight="bold">Wrist camera</text>
+        </svg>
+        <div class="cell-title"><span>RoboIAD-40 &nbsp; / &nbsp; Simulation</span><h2 id="intro">Robotic quality inspection</h2></div>
       </div>
-      <figure class="card method-card">
-        <img src="assets/method.webp" width="1450" height="527" loading="lazy" alt="Embodied-AD builds 3D Gaussian references from normal images, renders a pose-aligned reference, and conditions reconstruction on reference features">
-        <figcaption>Overview of the Embodied-AD perception pipeline. Pose-aligned normal references guide frozen DINOv2 feature reconstruction through position-aligned gated conditioning.</figcaption>
-      </figure>
-      <div class="pillars">
-        <div class="card pillar">
-          <span class="pillar-num">01</span>
-          <h3>Visual-hull 3DGS templates</h3>
-          <p>Build four normal 3D Gaussian references per category using silhouette-carved visual-hull initialization without monocular depth estimators.</p>
-        </div>
-        <div class="card pillar">
-          <span class="pillar-num">02</span>
-          <h3>Reference-conditioned decoding</h3>
-          <p>Render normal references at the query pose and compare reconstructed DINOv2 tokens to isolate subtle structural and surface defects.</p>
-        </div>
-        <div class="card pillar">
-          <span class="pillar-num">03</span>
-          <h3>Calibrated active verification</h3>
-          <p>Cover reachable surfaces with a greedy tour, normalize scores per pose, and verify the most suspicious view with local refinement observations.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="perception" aria-labelledby="perception-title">
-      <div class="section-heading">
-        <span class="eyebrow kicker">Qualitative Detection</span>
-        <h2 id="perception-title">Query, normal reference, and anomaly localization</h2>
-        <p>Examples produced directly by the released detector comparing each query view against its pose-aligned normal 3DGS reference.</p>
-      </div>
-      <div class="card showcase-card">
-        <div class="showcase-bar">
-          <div class="seg-buttons" id="perception-tabs" role="group" aria-label="Select category">
-            <button type="button" data-det="0" aria-pressed="true">Bag (bag0)</button>
-            <button type="button" data-det="1" aria-pressed="false">Bottle (bottle3)</button>
-            <button type="button" data-det="2" aria-pressed="false">Bowl (bowl5)</button>
-          </div>
-          <div class="showcase-meta" aria-live="polite">
-            <span class="mono" id="det-instance">bag0 / bulge</span>
-            <span class="score-pill" id="det-anom-score">Score: 0.4159</span>
-          </div>
-        </div>
-        <div class="quad-grid">
+      <div class="inspect-pair">
+        <div class="inspect-views">
           <figure>
-            <img id="det-query" src="assets/det-bag0-query.webp" width="440" height="440" loading="lazy" alt="Query wrist-camera image">
-            <figcaption><strong>Query RGB</strong> · wrist capture</figcaption>
+            <figcaption>Wrist image</figcaption>
+            <div class="square"><img src="assets/det-bag0-query.webp" alt="Close-up from the wrist camera, bag0/bulge0, view 01."></div>
           </figure>
           <figure>
-            <img id="det-ref" src="assets/det-bag0-ref.webp" width="440" height="440" loading="lazy" alt="Pose-aligned normal 3DGS reference">
-            <figcaption><strong>3DGS Reference</strong> · matched pose</figcaption>
-          </figure>
-          <figure>
-            <img id="det-heat" src="assets/det-bag0-heat.webp" width="440" height="440" loading="lazy" alt="Predicted anomaly map">
-            <figcaption><strong>Anomaly Map</strong> · predicted residual</figcaption>
-          </figure>
-          <figure>
-            <img id="det-gt" src="assets/det-bag0-gt.webp" width="440" height="440" loading="lazy" alt="Ground-truth defect contour">
-            <figcaption><strong>Ground Truth</strong> · <span id="det-note">Lower-right bulge</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="replay" aria-labelledby="replay-title">
-      <div class="section-heading">
-        <span class="eyebrow kicker">Closed-Loop Online Inspection</span>
-        <h2 id="replay-title">Active view acquisition replay</h2>
-        <p>Synchronized robot cell and wrist-camera views on <code>bag0 / bulge0</code>: 13 greedy surface-coverage poses followed by 2 local refinement poses around the most suspicious view.</p>
-      </div>
-      <div class="card replay-panel">
-        <div class="replay-views">
-          <figure class="replay-frame">
-            <img id="replay-cell-image" src="assets/bag0-cell-01.webp" width="720" height="540" loading="lazy" alt="Third-person SAPIEN inspection cell view">
-            <figcaption><span class="stage-dot" id="replay-stage-dot"></span> Robot cell (3rd-person IK pose)</figcaption>
-          </figure>
-          <figure class="replay-frame">
-            <img id="replay-image" src="assets/bag0-acquired-01.webp" width="720" height="540" loading="lazy" alt="Acquired wrist-camera view">
-            <figcaption>Wrist camera · <span id="replay-vis-badge" class="inline-vis">Defect visible</span></figcaption>
-          </figure>
-        </div>
-        <div class="replay-ledger">
-          <div class="replay-header">
-            <div>
-              <div class="eyebrow">bag0 / bulge0 · 15 acquired views</div>
-              <div class="replay-meta" aria-live="polite">
-                <span id="replay-step">View 1 / 15 · Pose 1</span>
-                <span id="replay-stage-pill" class="stage-pill coverage">Coverage</span>
-                <span id="replay-score" class="mono">z = 16.60</span>
-              </div>
+            <figcaption id="inspect-caption" aria-live="polite">Defect localization</figcaption>
+            <div class="square">
+              <img id="inspect-base" src="assets/det-bag0-query.webp" alt="">
+              <img id="inspect-heat" src="assets/trace/bag0-map4.png" alt="The detector response peaks at the bulge near the lower right of the bag.">
+              <img id="inspect-truth" src="assets/det-bag0-gt.webp" alt="The annotated bulge on the lower seam." hidden>
             </div>
-            <div class="replay-legend">
-              <span><b class="leg-cov"></b>Coverage (13)</span>
-              <span><b class="leg-sus"></b>Suspect v<sub>sus</sub></span>
-              <span><b class="leg-ref"></b>Refinement (2)</span>
+          </figure>
+        </div>
+        <div class="row inspect-result"><b>Bulge on the lower seam</b><button class="switch" id="inspect-toggle" aria-pressed="false" aria-controls="inspect-truth inspect-heat">Ground truth</button></div>
+      </div>
+    </div>
+    <p class="lead">A robot moves its wrist camera around a product. From each viewpoint, Embodied-AD compares the image with normal 3D references to locate defects.</p>
+    <nav class="guide" aria-label="Research contributions">
+      <a href="#method"><b>Pose-matched references <span>↓</span></b>See how a 3D model of a normal product helps distinguish dents from edges.</a>
+      <a href="#benchmark"><b>Four public benchmarks <span>↓</span></b>Highest mean image AUROC and pixel AP among the seven methods in the paper.</a>
+      <a href="#dataset"><b>RoboIAD-40 <span>↓</span></b>Study viewpoint and visibility in 40 categories with recorded images and a robot simulator.</a>
+    </nav>
+  </section>
+
+  <section class="wrap chapter" id="method" aria-labelledby="method-title">
+    <div class="kicker">01 &nbsp; / &nbsp; Perception architecture</div>
+    <h2 id="method-title">What should this object look like from here?</h2>
+    <p>A curved rim changes shape as the camera moves. To tell a dent from a normal edge, we render a defect-free object from the query viewpoint. The decoder uses that reference to predict the features of a normal image. We take the smallest feature reconstruction error at each pixel across the four references. This lets a normal match in any one reference suppress a false alarm.</p>
+    <figure class="architecture">
+      <a href="assets/method.webp"><img src="assets/method.webp" alt="Normal images train 3D Gaussian templates. At test time, a pose-matched rendering conditions the reconstruction of DINOv2 features." width="1450" height="527" style="height:auto"></a>
+      <figcaption><b>Training</b> builds a 3D Gaussian model for each normal template. <b>Inspection</b> compares observed and reconstructed DINOv2 features. Passive inspection estimates the camera pose. Active inspection uses the robot’s camera pose.</figcaption>
+    </figure>
+    <h3 class="trace-title">Why compare four normal objects?</h3>
+    <p>Even normal products vary. Select a numbered reference to compare its response with the fused map. On the bag, reference 2 highlights part of the background as well as the defect.</p>
+    <div class="experiment" id="perception">
+      <div class="row">
+        <div class="tabs" role="group" aria-label="Detector case"><button data-det="0" aria-pressed="true">Bag</button><button data-det="1">Bottle</button><button data-det="2">Bowl</button></div>
+        <b id="det-note"></b>
+      </div>
+      <div class="pipeline">
+        <figure><figcaption>Wrist image</figcaption><div class="square"><img id="det-query" src="assets/det-bag0-query.webp" alt="Query image"></div></figure>
+        <figure class="reference"><figcaption>Matched renders</figcaption><div class="refgrid" role="group" aria-label="Select a normal reference">
+          <button data-ref="0"><img alt=""><span>1</span></button><button data-ref="1"><img alt=""><span>2</span></button>
+          <button data-ref="2"><img alt=""><span>3</span></button><button data-ref="3"><img alt=""><span>4</span></button>
+        </div></figure>
+        <figure><figcaption id="map-label">Render 2 only</figcaption>
+          <div class="square"><img id="one-base" alt=""><img id="one-response" alt="Single-reference response"></div>
+        </figure>
+        <figure><figcaption class="best">Fused response</figcaption>
+          <div class="square" id="map"><img id="map-base" alt=""><img id="response" alt="Anomaly scores aligned to the query"></div>
+        </figure>
+        <figure><figcaption>Ground truth</figcaption><div class="square"><img id="det-gt" src="assets/det-bag0-gt.webp" alt="Annotated defect boundary"></div></figure>
+      </div>
+      <div class="row fusion">
+        <span>Select a numbered render to compare.</span>
+        <span class="legend">0.15 <i></i> 0.58</span>
+        <span class="score" aria-live="polite">Fused score <b id="det-score"></b></span>
+      </div>
+      <p id="observation" aria-live="polite"></p>
+    </div>
+    <p class="note">Measured outputs from <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">three released checkpoints</a> with supplied poses. The heatmaps share a color scale. The score averages the top 1% of fused values.</p>
+    <details class="rerun">
+      <summary>Reproduce this detection on CPU</summary>
+      <p>Use a fresh <a href="https://github.com/jam-cc/Embodied-AD">checkout</a> with Python 3.10 on Linux. Install <code>requirements.txt</code>. From <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">hull-v1</a>, download <code>backbone-dinov2-vitb14-reg4.tar</code>, <code id="category-file"></code> and their two <code>.sha256</code> files into the checkout root.</p>
+      <div class="terminal">
+        <div class="row"><b id="case-caption"></b><button data-copy="inference">Copy commands</button></div>
+        <pre id="inference"></pre>
+      </div>
+      <p id="check-score"></p>
+    </details>
+  </section>
+
+  <section class="wrap chapter" id="comparison">
+    <div class="kicker">02 &nbsp; / &nbsp; Localization</div>
+    <h2>Separating defects from ordinary edges</h2>
+    <p>Compare the red regions with the ground truth. Each detector sees the same foreground crop. Choose one example from RoboIAD-40 and one from the public MAD benchmarks.</p>
+    <div id="evidence">
+      <div class="case-controls">
+        <div class="tabs" role="group" aria-label="RoboIAD-40 examples">
+          <button data-example="2">Helmet</button><button data-example="0">Vase</button><button data-example="1">Cap</button>
+        </div>
+        <div class="tabs" role="group" aria-label="MAD examples">
+          <button data-example="3">Turtle</button><button data-example="4">Bird</button>
+        </div>
+      </div>
+      <div id="comparison-grid">
+        <div class="case-row">
+        <figure><figcaption>Input</figcaption><div></div></figure>
+        <figure><figcaption>Ground truth</figcaption><div></div></figure>
+        <figure><figcaption>SplatPose+</figcaption><div></div></figure>
+        <figure><figcaption>Dinomaly2</figcaption><div></div></figure>
+        <figure><figcaption>Embodied-AD</figcaption><div></div></figure>
+        </div>
+      </div>
+      <div id="compare-note" aria-live="polite"><p></p><p></p></div>
+      <p class="note">Colors are scaled within each map. Compare peak locations across methods.</p>
+      <div class="explain ablation">
+        <div><h3>Why match the viewpoint?</h3>
+        <p>With the same detector and preprocessing, adding a pose-matched reference raises pixel AP by <b>0.069</b>. Rendering a normal object at a random pose performs worse than using no reference.</p></div>
+        <table aria-label="RoboIAD-40 offline ablation from Table 4"><thead><tr><th>RoboIAD-40 · Offline</th><th>Obj. AUROC</th><th>Pixel AP</th></tr></thead>
+          <tbody><tr><td>Random pose</td><td>0.637</td><td>0.348</td></tr><tr><td>No reference</td><td>0.850</td><td>0.461</td></tr><tr class="ours"><td>Pose-matched reference</td><td>0.899</td><td>0.530</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap chapter" id="benchmark">
+    <div class="kicker">03 &nbsp; / &nbsp; Paper results</div>
+    <h2>Detection on four public benchmarks</h2>
+    <p>Passive Embodied-AD has the highest mean image AUROC and mean pixel AP among the seven methods evaluated on MAD-Sim, MAD-Real, RAD and PIAD-Sim.</p>
+    <div class="averages">
+      <div><strong>0.929</strong><span>Mean image AUROC<small>SplatPose+ &nbsp; 0.844</small></span></div>
+      <div><strong>0.478</strong><span>Mean pixel AP<small>SplatPose+ &nbsp; 0.351</small></span></div>
+    </div>
+    <div class="row result-head"><h3>Public benchmarks</h3>
+      <div class="tabs" role="group" aria-label="Score metric"><button data-metric="0" aria-pressed="true">Image AUROC</button><button data-metric="1">Pixel AP</button></div>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Public dataset comparison">
+      <table class="public"><thead><tr><th>Method</th><th>MAD-Sim</th><th>MAD-Real</th><th>RAD</th><th>PIAD-Sim</th><th>Average</th></tr></thead>
+        <tbody id="results"></tbody></table>
+    </div>
+    <p class="note" id="metric-note" aria-live="polite"></p>
+    <p class="note">These are the paper’s passive results with estimated poses. The released examples use supplied poses. <a href="https://arxiv.org/pdf/2612.24290">See Table 1 ↗</a></p>
+  </section>
+
+  <section class="wrap chapter" id="dataset">
+    <div class="kicker">04 &nbsp; / &nbsp; Dataset and simulator</div>
+    <h2>RoboIAD-40</h2>
+    <p>The same 1,352 objects appear in two settings. Compare detectors on fixed views, then let a policy acquire new images of those objects in a simulated factory.</p>
+    <a href="assets/roboiad40-dataset.png"><img fetchpriority="low" width="2310" height="920" style="height:auto" src="assets/roboiad40-dataset.png" alt="RoboIAD-40 construction, offline sampling, online robot control, six example defects and dataset statistics"></a>
+    <div class="dataset"><p><b>40 categories · 64,896 wrist images · 34,176 masks</b><br>Each object has 48 recorded views. A defect can disappear when the camera moves. The mask may be empty even when the object is defective.</p>
+    <div><a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/blob/main/offline/README.md">Recorded views ↗</a><a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/blob/main/online/README.md">Online simulator ↗</a><a href="#geometry">3D viewer ↓</a></div></div>
+    <h3 class="trace-title">When does a defect become visible?</h3>
+    <p>Keep view 00 fixed and move the slider to inspect a second view. The red outline comes from the annotation. A hidden defect still counts toward the object label.</p>
+    <div class="opening">
+      <div class="scene">
+        <img src="assets/bag0-cell-03.webp" alt="Simulated Panda arm aiming its wrist camera at a product on the conveyor" fetchpriority="high">
+        <svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 720 540" aria-hidden="true">
+          <path d="M417 247 L365 351 L431 371 Z" fill="#8bfff2" opacity=".28"/>
+          <path d="M417 247 L365 351 M417 247 L431 371" fill="none" stroke="#abfff7" stroke-width="2" stroke-dasharray="6 6"/>
+          <circle cx="417" cy="247" r="30" stroke="white" stroke-width="2" fill="none"/>
+          <path d="M440 227 l58 -71 h87" fill="none" stroke="white" stroke-width="2"/>
+          <text x="465" y="142" fill="white" font-size="22" font-weight="bold">Wrist camera</text>
+        </svg>
+        <div class="scenetext"><span>RoboIAD-40 &nbsp; / &nbsp; Simulation</span><h2 id="viewpoint">One defect,<br>many views.</h2></div>
+      </div>
+      <div class="pair">
+        <div class="row pairhead"><b>Same object, two views</b>
+          <div class="tabs" role="group" aria-label="Recorded examples">
+            <button data-case="2" aria-pressed="true">Bag</button><button data-case="0">Cap</button><button data-case="1">Bucket</button>
+          </div>
+        </div>
+        <div class="pairshots">
+          <figure>
+            <div class="shot"><img id="hidden-image" src="assets/bag0-00.webp" alt="End view of bag"></div>
+            <figcaption>Hidden <small>View 00</small></figcaption>
+          </figure>
+          <figure>
+            <div class="shot">
+              <img id="recorded-image" src="assets/bag0-06.webp" alt="Bag from the side">
+              <img id="recorded-overlay" src="assets/bag0-06-overlay.webp" alt="">
             </div>
-          </div>
-          <div id="score-track" class="score-track" aria-label="Pose-calibrated z-scores across 15 acquired views"></div>
-          <div class="replay-actions">
-            <button type="button" id="play-replay" aria-pressed="false">▶ Play episode</button>
-            <input type="range" min="0" max="14" value="0" id="replay-position" aria-label="Acquisition sequence position">
-          </div>
-          <div class="readout-box">
-            <strong>Local median verification:</strong>
-            <span>Suspect view <code>Pose 0</code> (<code>z = 23.06</code>) is verified at <code>+8°</code> (<code>z = 8.83</code>) and <code>−12°</code> (<code>z = 10.66</code>), updating <code>z(v<sub>sus</sub>) = median(23.06, 8.83, 10.66) = 10.66</code>; object score <code>max(V<sub>cover</sub>) = 20.88</code>.</span>
-          </div>
+            <figcaption aria-live="polite"><span id="visibility">Bulge visible</span><small id="view-id">View 06</small></figcaption>
+          </figure>
+        </div>
+        <div class="row pairfoot">
+          <div class="row steps"><button id="previous-view" aria-label="Previous camera view">←</button>
+          <input type="range" min="0" max="7" value="4" id="recorded-position" aria-label="Change the right camera view">
+          <button id="next-view" aria-label="Next camera view">→</button></div>
+          <button id="mask-toggle" class="switch" aria-pressed="true">Annotation</button>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="section" id="geometry" aria-labelledby="geometry-title">
-      <div class="section-heading">
-        <span class="eyebrow kicker">3D Benchmark Geometry</span>
-        <h2 id="geometry-title">Explore the defect in 3D</h2>
-        <p>Orbit the benchmark mesh and pick any of the 48 calibrated camera poses to inspect visibility alongside its matched wrist-camera capture.</p>
+  <section class="wrap chapter" id="geometry">
+    <div class="kicker">05 &nbsp; / &nbsp; RoboIAD-40</div>
+    <h2>Explore the defect in 3D</h2>
+    <p>Drag the vase to inspect the bulge. Choose one of 48 views to align the mesh with the wrist camera. The orange surface marks the defect in 3D. The red outline marks its visible pixels. <a href="explorer3d/index.html?v=2" target="_blank" rel="noopener">Open the 3D viewer separately ↗</a></p>
+    <iframe class="geometry-frame" title="Interactive vase and 48 recorded wrist-camera views" src="explorer3d/index.html?v=2"></iframe>
+  </section>
+
+  <section class="wrap chapter" id="replay" aria-labelledby="replay-title">
+    <div class="kicker">06 &nbsp; / &nbsp; An example policy</div>
+    <h2 id="replay-title">Active view acquisition replay</h2>
+    <p>Our baseline covers the surface, then checks the highest-scoring view from two nearby angles. Follow this simple policy on <b>bag0 / bulge0</b>. Could a different policy find a better view within the same budget?</p>
+    <div class="player">
+      <div class="replay-views">
+        <figure><img id="replay-cell-image" src="assets/bag0-cell-01.webp" alt="Robot pose"><figcaption><span id="replay-stage-dot"></span> Robot cell · <span id="replay-pose"></span></figcaption></figure>
+        <figure><img id="replay-image" src="assets/bag0-acquired-01.webp" alt="Wrist image"><figcaption>Wrist camera · <span id="replay-vis-badge"></span></figcaption></figure>
       </div>
-      <iframe class="geometry-frame" src="explorer3d/index.html" title="Interactive RoboIAD-40 3D geometry and calibrated views" loading="lazy"></iframe>
-    </section>
-
-    <section class="section" id="benchmark" aria-labelledby="benchmark-title">
-      <div class="section-heading">
-        <span class="eyebrow kicker">Benchmark &amp; Quantitative Results</span>
-        <h2 id="benchmark-title">RoboIAD-40 &amp; Paper Results</h2>
-        <p>40 industrial categories in a ray-traced SAPIEN cell with both prerecorded multi-view and interactive online protocols.</p>
+      <div class="row playhead"><button id="play-replay" aria-pressed="false">▶ Play</button><input id="replay-position" type="range" min="0" max="14" value="0" aria-label="Acquisition sequence position"><b id="replay-step"></b><span id="replay-stage-pill"></span><b id="replay-score"></b></div>
+      <div id="score-track" role="group" aria-label="Jump to a view by its calibrated score"></div>
+      <div class="row scale"><span>Coverage</span><span>Peak</span><span>Refinement</span></div>
+    </div>
+    <div class="decisions">
+      <div class="row"><h3>Check the strongest response</h3><span>Jump to a decision</span></div>
+      <div class="milestones" role="group" aria-label="Inspection decisions">
+        <button data-jump="11"><span>View 12 · Peak</span><strong>23.06</strong></button>
+        <button data-jump="13"><span>View 14 · +8°</span><strong>8.83</strong></button>
+        <button data-jump="14"><span>View 15 · −12°</span><strong>10.66</strong></button>
+        <button data-jump="12"><span>View 13 · Final maximum</span><strong>20.88</strong></button>
       </div>
-      <dl class="card statistics">
-        <div><dt>Categories</dt><dd>40</dd></div>
-        <div><dt>Object instances</dt><dd>1,352</dd></div>
-        <div><dt>Recorded wrist images</dt><dd>64,896</dd></div>
-        <div><dt>Defect masks</dt><dd>34,176</dd></div>
-      </dl>
+      <p id="decision-text" aria-live="polite"></p>
+    </div>
+    <div class="explain online">
+      <div><h3>How often is the defect visible?</h3><p>In the paper’s RoboIAD-40 evaluation, the defect appears in <b>91.3%</b> of follow-up views and <b>68.5%</b> of initial coverage views on defective objects.</p></div>
+      <div><h3>Why calibrate scores by pose?</h3><p>Normal scores vary with angle. The robot measures how far each score lies above the normal mean for that pose, in standard deviations (<i>z</i>). In the paper, this raises online object AUROC from <b>0.788</b> to <b>0.919</b>.</p></div>
+    </div>
+    <p class="note">The replay shows the paper’s pose sequence at illustrative speed. The current simulator checks joint limits and sampled paths, so it may reject some of these poses. <a href="#start">Test a different policy →</a></p>
+  </section>
 
-      <div class="results-grid">
-        <div class="card result-card">
-          <h3>Offline RoboIAD-40 <span class="sub-tag">48 views · 40 categories</span></h3>
-          <table>
-            <thead>
-              <tr><th>Method</th><th>Obj. AUROC</th><th>Img. AUROC</th><th>Pix. AP</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>PatchCore</td><td>0.754</td><td>0.700</td><td>0.180</td></tr>
-              <tr><td>Dinomaly2</td><td>0.850</td><td>0.794</td><td>0.461</td></tr>
-              <tr class="ours"><td>Embodied-AD (passive)</td><td><strong>0.899</strong></td><td><strong>0.837</strong></td><td><strong>0.530</strong></td></tr>
-            </tbody>
-          </table>
+  <section class="wrap chapter" id="robo">
+    <div class="kicker">07 &nbsp; / &nbsp; RoboIAD-40 results</div>
+    <h2>How should we evaluate view selection?</h2>
+    <p>The offline experiment scores the same 48 views for every detector. The online experiment compares acquisition strategies using executed camera poses. Compare methods within each protocol.</p>
+    <div class="explain robo">
+      <div><h3>RoboIAD-40 · Recorded views</h3><p class="note">48 views per object with estimated camera registration</p>
+        <table><thead><tr><th>Method</th><th>Obj. AUROC</th><th>Img. AUROC</th><th>Pixel AP</th></tr></thead>
+        <tbody>
+          <tr><td>PatchCore</td><td>0.754</td><td>0.700</td><td>0.180</td></tr>
+          <tr><td>Dinomaly2</td><td>0.850</td><td>0.794</td><td>0.461</td></tr>
+          <tr class="ours"><td>Embodied-AD</td><td>0.899</td><td>0.837</td><td>0.530</td></tr>
+        </tbody></table></div>
+      <div><h3>RoboIAD-40 · Online acquisition</h3><p class="note">Executed camera poses and top-view pixel AP</p>
+        <table><thead><tr><th>Strategy</th><th>Obj. AUROC</th><th>Pixel AP</th><th>Views</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>Passive</td><td>0.892</td><td>0.592</td><td>48.0</td><td>26.6 s</td></tr>
+          <tr><td>Sparse</td><td>0.884</td><td>—</td><td>15.6</td><td>—</td></tr>
+          <tr class="ours"><td>Active</td><td>0.919</td><td>0.600</td><td>15.1</td><td>10.9 s</td></tr>
+        </tbody></table></div>
+    </div>
+    <p class="note">Online inspection covers 1,192 test objects. Times model motion, capture and inference, excluding one-time calibration. The table reports pixel AP on the top-ranked view.</p>
+    <div class="tradeoff">
+      <div><h3>Does the choice of view change the ranking?</h3>
+        <p>Compare localization on 712 defective objects. Both protocols include views with empty masks.</p>
+        <div class="tabs" role="group" aria-label="Pixel AP evaluation protocol">
+          <button data-pool="0" aria-pressed="true">Top view</button><button data-pool="1">All views</button>
         </div>
+      </div>
+      <div class="bars" aria-live="polite">
+        <div>Active <i><span></span></i><b></b></div>
+        <div>Passive <i><span></span></i><b></b></div>
+        <p id="pool-explain"></p>
+      </div>
+    </div>
+    <p class="note">See the <a href="https://arxiv.org/pdf/2612.24290">paper (Tables 1–4 and S11)</a>. The three <a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">hull-v1 demo checkpoints</a> use supplied poses and cover bag0, bottle3 and bowl5. They cannot reproduce the full 40-category averages.</p>
+  </section>
 
-        <div class="card result-card">
-          <h3>Online Acquisition <span class="sub-tag">SAPIEN · 1,192 test objects</span></h3>
-          <table>
-            <thead>
-              <tr><th>Strategy</th><th>Obj. AUROC</th><th>Pix. AP</th><th>Views</th><th>Time</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Passive, full acquisition</td><td>0.892</td><td>0.592</td><td>48.0</td><td>26.6 s</td></tr>
-              <tr><td>Passive, sparse view</td><td>0.884</td><td>—</td><td>15.6</td><td>—</td></tr>
-              <tr class="ours"><td>Embodied-AD (active)</td><td><strong>0.919</strong></td><td><strong>0.600</strong></td><td><strong>15.1</strong></td><td><strong>10.9 s</strong></td></tr>
-            </tbody>
-          </table>
+  <section id="start" class="wrap chapter" aria-labelledby="lab-title">
+    <div class="kicker">08 &nbsp; / &nbsp; Research code</div>
+    <h2 id="lab-title">Test your own detector or policy</h2>
+    <p>Keep the camera policy fixed to compare detectors, or keep the detector fixed to study where the robot should look. Use the same evaluator and budgets for both experiments.</p>
+    <div class="lab">
+      <div class="row lab-head">
+        <div class="tabs" role="group" aria-label="Experiment backend">
+          <button data-mode="0" aria-pressed="true">Recorded · CPU</button>
+          <button data-mode="1">Online · GPU</button>
         </div>
+        <a href="https://github.com/jam-cc/Embodied-AD/blob/main/docs/ACTIVE_API.md">API guide ↗</a>
       </div>
-
-      <div class="protocols">
-        <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/offline">
-          <span class="protocol-label">Offline Benchmark</span>
-          <strong>Score 48 calibrated wrist views <span aria-hidden="true">↗</span></strong>
-          <span>Full 40-category shards, split metadata, camera poses, and visibility-aware pixel annotations.</span>
-        </a>
-        <a href="https://huggingface.co/datasets/jiang-cc/RoboIAD-40/tree/main/online">
-          <span class="protocol-label">Online Simulator</span>
-          <strong>Choose where the robot looks <span aria-hidden="true">↗</span></strong>
-          <span>Interactive SAPIEN inspection cell with Franka Panda IK and per-category geometry shards.</span>
-        </a>
+      <p id="mode-description"></p>
+      <div class="interfaces">
+        <label>Policy <select id="controller">
+          <option value="active_plugins:TwoLook">TwoLook · example plugin</option>
+          <option value="fixed">Fixed camera order</option>
+          <option value="adaptive">Adaptive follow-up</option>
+        </select><small id="policy-help"></small></label>
+        <label>Detector <select id="predictor">
+          <option value="active_plugins:Edges">Edges · example plugin</option>
+          <option value="contrast">Local contrast</option>
+        </select><small id="detector-help"></small></label>
       </div>
-    </section>
+      <div class="terminal">
+        <div class="row"><b>Linux · Python 3.10 · From the repository root</b><button data-copy="command">Copy commands</button></div>
+        <pre id="command"></pre>
+      </div>
+      <p id="run-result" aria-live="polite"></p>
+      <p class="note">These RGB examples test the interface without checkpoints. Use the <a href="https://github.com/jam-cc/Embodied-AD/blob/main/docs/REPRODUCE.md">model guide</a> to evaluate the trained detector.</p>
+    </div>
+    <div class="explain plugins">
+      <div><h3>Choose the next view</h3><code>policy.act(history, remaining)</code><p>Return a camera index or stop. Online, you can also request a continuous camera pose or seven Panda joint positions. A rejected action costs one attempt.</p></div>
+      <div><h3>Score an observation</h3><code>detector.predict(observation)</code><p>Return a score and optionally a heatmap and calibrated score. The evaluator keeps instance labels and defect masks out of both callbacks.</p></div>
+    </div>
+    <p>Start from <a href="https://github.com/jam-cc/Embodied-AD/blob/main/examples/active_plugins.py">two Python plugins ↗</a>. Change either <code>module:Class</code> argument to load your implementation. <a href="https://github.com/jam-cc/Embodied-AD/blob/main/roboiad/active/api.py">View the typed interfaces ↗</a></p>
+  </section>
 
-    <section class="section citation" id="citation" aria-labelledby="citation-title">
-      <h2 id="citation-title">Citation</h2>
-      <div class="citation-row">
+  <section class="wrap chapter" id="citation">
+    <div class="row"><h2>Citation</h2><button id="copy-citation" data-copy="bibtex" class="action">Copy BibTeX</button></div>
         <pre id="bibtex">@inproceedings{jiang2027embodiedad,
   title         = {Embodied-AD: Industrial Anomaly Detection through Robotic View Acquisition},
   author        = {Jiang, Xi and Yang, Zesheng and Hu, Bingzhang and Zheng, Feng},
@@ -266,17 +349,8 @@
   archivePrefix = {arXiv},
   primaryClass  = {cs.CV}
 }</pre>
-        <button type="button" id="copy-citation">Copy BibTeX</button>
-      </div>
-      <p class="footnote">
-        Results above report full 40-category paper experiments. Public code and demo checkpoints (<a href="https://github.com/jam-cc/Embodied-AD/releases/tag/hull-v1">hull-v1</a>, 3 of 40 categories) are released under the <a href="https://github.com/jam-cc/Embodied-AD/blob/main/LICENSE">MIT License</a>; see <a href="https://github.com/jam-cc/Embodied-AD/blob/main/docs/REPRODUCE.md">reproduction guide</a> and <a href="https://github.com/jam-cc/Embodied-AD/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.
-      </p>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <strong>Embodied-AD · AAAI 2027</strong>
-    <a href="#demonstration">Back to top ↑</a>
-  </footer>
+  </section>
+</main>
+<footer class="wrap row"><span>Embodied-AD &nbsp; / &nbsp; AAAI 2027</span><a href="#top">Back to top ↑</a></footer>
 </body>
 </html>

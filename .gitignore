@@ -1,11 +1,17 @@
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 *.egg-info/
+.DS_Store
 /outputs/
 /models/
 /weights/
 /data/
+/snapshot/
+/foreground/
 *.tar
+*.tar.gz
+*.sha256
 *.pt
 *.pth

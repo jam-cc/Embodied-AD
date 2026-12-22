@@ -12,7 +12,7 @@ arm travel at 2.0 rad/s. Measured rendering and scoring are reported separately.
 """
 from pathlib import Path
 import os, sys, math, json, argparse, time
-import numpy as np, torch, cv2
+import numpy as np, torch
 import torch.nn.functional as F
 from PIL import Image
 from roboiad import model as RD
@@ -20,14 +20,19 @@ from roboiad.runtime import Inspector
 from roboiad.readout import active_readout
 from roboiad.timing import ANG_SPEED, T_CAPTURE, T_INFER, modeled_inspection_time
 from roboiad.metrics import cal_anomaly_maps, get_gaussian_kernel
-from roboiad.geometry import shared_crop as fixbox_union, crop_rect
+from roboiad.geometry import shared_crop as fixbox_union
+from roboiad.active import Budget
+from roboiad.active.poses import lookat_c2w_gl, refine_pose
+from roboiad.active.env import consume, COSTS
+from roboiad.active.cache import fingerprint, load_cache
+from roboiad.active.metrics import Localization, paper_pair, object_metrics
+from dataclasses import asdict, replace
 
 ROOT = Path(__file__).resolve().parent
 DATA = os.environ.get("ROBOIAD_DATA", str(ROOT / "data"))
 CROP = RD.CROP
 GLGL = np.diag([1., -1, -1, 1])
 OUTD = ROOT / "outputs" / "eval"
-DBG = ROOT / "outputs" / "debug"
 
 def render_w2c(p, w2c, K, W, H, dev, bg=1.0):
     from gsplat import rasterization
@@ -41,13 +46,6 @@ def render_w2c(p, w2c, K, W, H, dev, bg=1.0):
 
 def mask_of(pil,thr=42):
     return (255-np.asarray(pil.convert("RGB")).astype(np.int16)).sum(2)>thr
-
-def gt_canon(gtc, size=56):
-    """GT mask in the anomaly-map frame: apply the detector's Resize(IMAGE_SIZE)+CenterCrop(CROP) before downsampling."""
-    import cv2
-    from torchvision import transforms as _T
-    g = _T.CenterCrop(RD.CROP)(_T.Resize(RD.IMAGE_SIZE)(gtc.convert("L")))
-    return (cv2.resize(np.asarray(g), (size, size)) > 40).astype(np.uint8)
 
 SD_FLOOR = 0.005                     # Minimum normal-score standard deviation
 DEFL = [12., 18., 24., 8., 30.]      # Refinement angles in degrees, in order
@@ -66,33 +64,6 @@ def fib_dome(n, el_min_deg=8.0, el_max_deg=82.0):
         r = np.sqrt(max(0.0, 1.0 - z * z)); th = ga * i
         out.append([r * np.cos(th), r * np.sin(th), z])
     return np.array(out)
-
-
-def rot_about(axis, deg):
-    k = np.asarray(axis, float); k = k / (np.linalg.norm(k) + 1e-12)
-    th = np.deg2rad(deg); K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    return np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K
-
-
-def lookat_c2w_gl(campos, target, up_world=(0., 0., 1.)):
-    back = campos - target; back = back / (np.linalg.norm(back) + 1e-12)
-    wu = np.asarray(up_world, float)
-    if abs(float(back @ wu)) > 0.985: wu = np.array([0., 1., 0.])
-    right = np.cross(wu, back); right /= (np.linalg.norm(right) + 1e-12)
-    up = np.cross(back, right)
-    T = np.eye(4); T[:3, 0] = right; T[:3, 1] = up; T[:3, 2] = back; T[:3, 3] = campos
-    return T
-
-
-def refine_pose(campos, center, deg, pull=0.0):
-    """Offset the camera around the object center."""
-    d = campos - center; u = d / (np.linalg.norm(d) + 1e-12)
-    axis = np.array([0., 0., 1.])
-    if abs(float(u @ axis)) > 0.95:
-        h = np.cross(axis, u)
-        axis = h / np.linalg.norm(h) if np.linalg.norm(h) > 1e-6 else np.array([1., 0., 0.])
-    p_new = center + rot_about(axis, deg) @ (d * (1.0 - pull))
-    return lookat_c2w_gl(p_new, center)
 
 
 def estimate_radius(cls):
@@ -147,7 +118,17 @@ def nn_tour(D, subset, start_dir_idx):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cls", required=True, choices=["bag0","bottle3","bowl5"])
+    ap.add_argument("--cls", required=True, help="Extracted class with matching Inspector weights")
+    ap.add_argument("--model-root", type=Path, default=ROOT)
+    ap.add_argument("--out", type=Path, default=ROOT / "outputs" / "eval")
+    ap.add_argument("--max-views", type=int, default=64)
+    ap.add_argument("--max-attempts", type=int, default=128)
+    ap.add_argument("--joint-step-rad", type=float, default=0.04)
+    for unit in ("distance-m", "rotation-rad", "joint-rad", "time-s"):
+        ap.add_argument("--max-" + unit, type=float)
+    ap.add_argument("--paper-ik", action="store_true",
+                    help="Historical pose queries only. Disables sampled path checks for parity.")
+    ap.add_argument("--prepare-only", action="store_true", help="Write a reusable coverage plan and exit")
     ap.add_argument("--spp", type=int, default=48)
     ap.add_argument("--ndirs", type=int, default=60)
     ap.add_argument("--cover", type=float, default=0.97)
@@ -162,15 +143,25 @@ def main():
                          "freex_pre_{cls}.json and exit (no episodes; train-side "
                          "assets + pose geometry only)" % REFNULL_DEG)
     a = ap.parse_args()
-    from sklearn.metrics import average_precision_score, roc_auc_score
+    budget = Budget(a.max_views, a.max_attempts, a.max_distance_m, a.max_rotation_rad,
+                    a.max_joint_rad, a.max_time_s)
+    if a.paper_ik and any(getattr(budget, k) is not None for k in COSTS):
+        ap.error("Motion budgets require checked paths")
+    if a.limit < 0 or a.spp < 1 or a.ndirs < 1 or not 0 < a.cover <= 1:
+        ap.error("Invalid sample count, direction count, limit or coverage")
+    if Path(a.cls).name != a.cls or not (Path(DATA)/a.cls/"manifest.json").is_file():
+        ap.error("Extract the matching category first")
+    if not (a.model_root/"models"/a.cls/"detector.pt").is_file():
+        ap.error("Inspector weights missing. For other detectors use scripts/evaluate_active.py")
     import sapien_online as SO
     from sapien_online import OnlineCell, gl_c2w_to_sapien_pose
 
     dev = "cuda"
     global OUTD
-    OUTD = OUTD / f"spp{a.spp}" / f"dirs{a.ndirs}_cover{a.cover}"
+    OUTD = a.out / f"spp{a.spp}" / f"dirs{a.ndirs}_cover{a.cover}"
     OUTD.mkdir(parents=True, exist_ok=True)
-    os.makedirs(DBG, exist_ok=True)
+    debug = OUTD / ("debug_ik" if a.paper_ik else "debug_checked")
+    debug.mkdir(exist_ok=True)
     t_start = time.time()
 
     # ---- class-level one-time precompute cache: pool IK,
@@ -178,15 +169,20 @@ def main():
     #      train-side assets only -> safe to persist and reuse across restarts.
     BASEPRE = f"{OUTD}/freex_pre_{a.cls}.json"
     PREP = BASEPRE if a.selmode == "setcover" else f"{OUTD}/freex_pre_randk_{a.cls}.json"
-    pre = None
-    if os.path.exists(PREP):
-        try:
-            pre = json.load(open(PREP))
-            if (pre.get("ndirs") != a.ndirs or pre.get("cover_tgt") != a.cover
-                    or pre.get("selmode", "setcover") != a.selmode):
-                pre = None
-        except Exception:
-            pre = None
+    sim = Path(SO.__file__).resolve().parent
+    signature = fingerprint(
+        dict(category=a.cls, spp=a.spp, ndirs=a.ndirs, cover=a.cover, offsets=DEFL,
+             floor=SD_FLOOR, torch=str(torch.__version__), device=torch.cuda.get_device_name(),
+             renderer={k: os.getenv(k) for k in ("JITTER", "JITTER_XY", "JITTER_YAW",
+                                                   "WRIST_GAIN", "FRAME_SCALE", "DOF_APERTURE")}),
+        [__file__, *sorted((ROOT/"roboiad").rglob("*.py")),
+         a.model_root/"models"/a.cls, a.model_root/"weights"/"dinov2_vitb14_reg4_pretrain.pth",
+         Path(DATA)/a.cls/"transforms_test.json", Path(DATA)/a.cls/"manifest.json",
+         *sorted(sim.glob("*.py")), SO.R.PANDA, sim/"textures", sim/"factory_v8_nobelt.glb",
+         sim/"objects"/a.cls])
+    pre = load_cache(PREP, signature)
+    if pre is not None and pre.get("selmode") != a.selmode:
+        pre = None
     if pre is not None:
         print(f"[{a.cls}] precompute cache HIT: {PREP}", flush=True)
     # randomk needs the finished set-cover precompute: it defines the matched K
@@ -196,7 +192,9 @@ def main():
         if not os.path.exists(BASEPRE):
             sys.exit(f"[{a.cls}] --selmode randomk requires the set-cover "
                      f"precompute {BASEPRE} (defines matched K); run setcover first")
-        base = json.load(open(BASEPRE))
+        base = load_cache(BASEPRE, signature)
+        if base is None:
+            sys.exit("Stale coverage plan. Run setcover again with these inputs")
         if base.get("ndirs") != a.ndirs or base.get("cover_tgt") != a.cover:
             sys.exit(f"[{a.cls}] set-cover precompute config mismatch "
                      f"(ndirs/cover_tgt) -- refusing to match K against it")
@@ -253,7 +251,7 @@ def main():
     t0 = time.time()
     import torch.nn.functional as Fnn
     from gsplat import rasterization
-    inspector = Inspector(a.cls, device=dev)
+    inspector = Inspector(a.cls, root=a.model_root, device=dev)
     inspector._load_templates()
     p_tmpls = inspector.templates
     tmpl_ids = list(range(4))
@@ -330,6 +328,11 @@ def main():
         print(f"[{a.cls}] {a.selmode}: K={Kx} cov={cov:.4f}/{a.cover} of {ncov} coverable "
               f"({t_geom:.1f}s); tour motion {motion_explore:.2f} rad", flush=True)
 
+    if not Kx:
+        raise RuntimeError("No reachable coverage views")
+    plan = {"offsets": DEFL, "category": a.cls, "signature": signature, "center": center0.tolist(),
+            "poses": [lookat_c2w_gl(center0 + rr * dirs[j], center0).tolist() for j in tour]}
+    (OUTD / f"plan_{a.selmode}_{a.cls}.json").write_text(json.dumps(plan, allow_nan=False))
     # ---- detector + scoring chain
     cond = inspector.model
     gauss = get_gaussian_kernel(5, 4).to(dev)
@@ -358,10 +361,10 @@ def main():
         s, amc, box = score_img(seg_pil, rrps)
         return s, amc, box, rrps
 
-    def shoot(T):
+    def shoot(T, limits=None):
         """render+mask+white composite; returns (comp_img, wall) or (None, wall)."""
         t0 = time.time()
-        rgb, ok = cell.render_at(T)
+        rgb, ok = cell.render_at(T, limits=limits)
         if not ok: return None, time.time() - t0
         omask = cell.object_mask()
         comp = rgb.copy(); comp[omask == 0] = 255
@@ -403,7 +406,7 @@ def main():
         print(f"[{a.cls}] class-null: {n_null_render} samples over {Kx} poses "
               f"({t_classnull:.1f}s, {per_null_sample:.2f}s/sample); "
               f"undefined poses: {int(np.isnan(null_mu).sum())}", flush=True)
-        json.dump({"ndirs": a.ndirs, "cover_tgt": a.cover, "radius": round(rr, 4),
+        json.dump({"signature": signature, "ndirs": a.ndirs, "cover_tgt": a.cover, "radius": round(rr, 4),
                    "selmode": a.selmode,
                    "cov_setcover_ref": (float(base["cov"]) if base is not None else None),
                    "pool": [int(x) for x in pool],
@@ -416,8 +419,11 @@ def main():
                    "t_classnull": round(t_classnull, 1),
                    "per_null_sample": round(per_null_sample, 3),
                    "n_null_render": int(n_null_render)},
-                  open(PREP, "w"), indent=1)
+                  open(PREP, "w"), indent=1, allow_nan=False)
         print(f"[{a.cls}] precompute cached -> {PREP}", flush=True)
+
+    if a.prepare_only:
+        return
 
     # ---- 3b. refine-null offline table: once the K explore poses are
     #          fixed, their +/-REFNULL_DEG deflections (the episode's first-rung
@@ -464,7 +470,7 @@ def main():
         prej["t_refnull_once"] = round(t_refnull_once, 1)
         prej["n_refnull_render"] = int(n_rn)
         prej["n_refnull_ikfail"] = int(n_rn_ikfail)
-        json.dump(prej, open(PREP, "w"), indent=1)
+        json.dump(prej, open(PREP, "w"), indent=1, allow_nan=False)
         nnul = sum(1 for e in refine_null_tab.values()
                    for s_ in ("plus", "minus") if e[s_] is None)
         print(f"[{a.cls}] refine-null table: {n_rn} samples over {Kx} poses x 2 sides "
@@ -478,33 +484,61 @@ def main():
 
     # ---- 4. per-instance online episode
     res = []; pending = []
-    pmaps_ref, gmaps_ref = [], []
+    localization = Localization("shared_box_56")
+    def exhausted():
+        return (not left.views or not left.attempts or
+                (left.time_s is not None and left.time_s < T_CAPTURE + T_INFER))
+
+    def acquire(T, stage):
+        nonlocal left
+        t0 = time.perf_counter()
+        limits = None if a.paper_ik else SO.motion.MotionLimits(
+            joint_step_rad=a.joint_step_rad, **{k: getattr(left, k) for k in COSTS})
+        comp, wall = shoot(T, limits)
+        info = dict(cell.last_motion, requested=T.tolist(), stage=stage)
+        left = replace(left, attempts=left.attempts-1)
+        if comp is not None:
+            left = consume(left, info.get("cost", dict.fromkeys(COSTS, 0.0)))
+            info.update(executed=cell.last_pose.tolist(), pose_error=list(cell.last_pose_err))
+        info["acquisition_s"] = time.perf_counter() - t0
+        rec["attempts"].append(info)
+        return comp, wall
+
     for i in range(N):
         typ, inst = insts[i].split("/")
         if typ == "good": cell.load_normal(a.cls, inst)
         else:             cell.load_instance(a.cls, typ, inst)
+        left = budget
+        if not a.paper_ik:
+            cell.reset_arm()
         ctr = cell.center.copy()
         rec = {"inst": insts[i], "label": int(labels[i]), "views": [],
-               "ik_fail_explore": 0}
+               "ik_fail_explore": 0, "attempts": []}
         t_views = 0.0
         # explore: tour over the K selected free poses
         for j in tour:
+            if exhausted(): break
             kk = sel.index(j)
             T = lookat_c2w_gl(ctr + rr * dirs[j], ctr)
-            comp, t_r = shoot(T)
+            comp, t_r = acquire(T, "coverage")
             t_views += t_r
             if comp is None:
-                rec["ik_fail_explore"] += 1; continue
+                rec["ik_fail_explore"] += int(cell.last_motion["status"] == "ik_failure")
+                continue
             t0 = time.time()
             s, amc, box, rrps = score_view(Image.fromarray(comp), T)
+            rec["attempts"][-1]["inference_s"] = time.time() - t0
             t_views += time.time() - t0
             v = {"pose": kk, "s_raw": round(s, 4)}
             if not np.isnan(null_mu[kk]):
                 v["z"] = round((s - null_mu[kk]) / null_sd[kk], 3)
+            v["attempt"] = len(rec["attempts"]) - 1
             rec["views"].append(v)
+            if labels[i]:
+                localization.add(i, v, paper_pair(amc, cell.last_mask, box))
             if i < 1:
                 tag = "_randk" if a.selmode == "randomk" else ""
-                Image.fromarray(comp).save(f"{DBG}/free{tag}_{a.cls}_{typ}_{inst}_p{kk}.png")
+                Image.fromarray(comp).save(f"{debug}/free{tag}_{a.cls}_{typ}_{inst}_p{kk}.png")
         rec["t_explore_wall"] = round(t_views, 2)
         # refine around best-z explore pose
         zs = [v["z"] for v in rec["views"] if "z" in v]
@@ -518,33 +552,44 @@ def main():
                 + np.deg2rad(12.) / ANG_SPEED + np.deg2rad(24.) / ANG_SPEED
             used = set()
             for sgn, ladder in SLOTS:
+                if exhausted(): break
                 got = False
                 for mag in ladder:
+                    if exhausted(): break
                     if round(sgn * mag, 1) in used: continue
                     T = refine_pose(campos, ctr, sgn * mag, pull=0.0)
-                    comp, t_r = shoot(T)
+                    comp, t_r = acquire(T, "refinement")
                     t_ref += t_r
                     if comp is None: continue
                     used.add(round(sgn * mag, 1))
                     t0 = time.time()
                     s, amc, box, rrps = score_view(Image.fromarray(comp), T)
+                    rec["attempts"][-1]["inference_s"] = time.time() - t0
                     t_ref += time.time() - t0
                     v = {"defl": sgn * mag, "s_raw": round(s, 4), "refine": True}
                     pending.append({"v": v, "T": T, "s_raw": s, "rrps": rrps,
                                     "kk": vb["pose"], "defl": sgn * mag})
-                    if labels[i] == 1 and box is not None:
-                        gtc = crop_rect(Image.fromarray(cell.last_mask).convert("RGB"),
-                                        box[0], box[1], box[2], bg=(0, 0, 0))
-                        gt56 = gt_canon(gtc)
-                        if gt56.sum() > 0:
-                            pmaps_ref.append(cv2.resize(amc, (56, 56)).astype(np.float32))
-                            gmaps_ref.append(gt56)
+                    v["attempt"] = len(rec["attempts"]) - 1
+                    if labels[i]:
+                        localization.add(i, v, paper_pair(amc, cell.last_mask, box))
                     rec["views"].append(v); got = True
                     break
                 if not got:
                     rec.setdefault("ik_fail_sides", []).append(int(sgn * ladder[0]))
+        rec["remaining"] = asdict(left)
+        rec["stop"] = "view_limit" if not left.views else "attempt_limit" if not left.attempts else "time_limit" if exhausted() else "plan_end"
+        rec["checked_cost"] = None if a.paper_ik else {
+            k: sum(x["cost"][k] for x in rec["attempts"] if x["status"] == "ok") for k in COSTS}
         rec["t_refine_wall"] = round(t_ref, 2)
-        rec["motion_explore_s"] = motion_explore / ANG_SPEED
+        if not a.paper_ik:
+            # The historical shortcut assumes two successful nominal offsets.
+            def travel(stage):
+                return sum(x["cost"]["time_s"] - T_CAPTURE - T_INFER
+                           for x in rec["attempts"] if x["stage"] == stage and x["status"] == "ok")
+            motion_ref = travel("refinement")
+            rec["motion_explore_s"] = travel("coverage")
+        else:
+            rec["motion_explore_s"] = motion_explore / ANG_SPEED
         rec["motion_refine_s"] = motion_ref
         res.append(rec)
         print(f"[{i+1}/{N}] {insts[i]:24s} explore_z_max={max(zs) if zs else float('nan'):.2f} "
@@ -605,14 +650,14 @@ def main():
         naive_z.append(np.nan if naive is None else naive)
         fused_raw.append(max(raw) if raw else np.nan)
         nviews.append(len(r["views"]))
+        r["top1"] = max(range(len(raw)), key=lambda j: r["views"][j].get("z", -math.inf), default=None)
         r["fused_z"] = verified
         r["naive_max_z"] = naive
     fused_z, naive_z, fused_raw = (np.asarray(scores) for scores in (fused_z, naive_z, fused_raw))
 
     def safe_auc(ss):
-        m = ~np.isnan(ss)
-        if len(set(y[m].tolist())) < 2: return float("nan")   # smoke subsets
-        return float(roc_auc_score(y[m], ss[m]))
+        auc = object_metrics(y, ss)["object_auroc"]
+        return None if auc is None else round(auc, 4)
 
     auc_z = safe_auc(fused_z)
     auc_raw = safe_auc(fused_raw)
@@ -631,27 +676,34 @@ def main():
     t_model = [modeled_inspection_time(
         len(r["views"]), (r["motion_explore_s"] + r["motion_refine_s"]) * ANG_SPEED, t_null_pi)
         for r in res]
+    t_checked_ep = [r["checked_cost"]["time_s"] for r in res] if not a.paper_ik else None
     # counterfactual: explore null shot per instance instead of per class
     t_cf_extra = len(tmpl_ids) * Kx * per_null_sample
 
-    out = {"cls": a.cls, "n": N, "radius": round(rr, 4), "ndirs": a.ndirs,
+    out = {"signature": signature, "path_protocol": "historical_ik" if a.paper_ik else "checked",
+           "budget": asdict(budget), "joint_step_rad": a.joint_step_rad,
+           "n_empty": sum(not r["views"] for r in res), **object_metrics(y, fused_z),
+           "cls": a.cls, "n": N, "radius": round(rr, 4), "ndirs": a.ndirs,
            "selmode": a.selmode,
            "n_pool": len(pool), "k_explore": Kx, "cover_tgt": a.cover,
            "cov": round(cov, 4), "n_coverable": ncov,
            "sel_azel": [[round(float(np.degrees(np.arctan2(dirs[j][1], dirs[j][0]))), 1),
                          round(float(np.degrees(np.arcsin(dirs[j][2]))), 1)] for j in sel],
-           "auc_fused_z": round(auc_z, 4), "auc_naive_max_z": round(safe_auc(naive_z), 4),
-           "auc_fused_raw": round(auc_raw, 4),
-           "auc_explore_only_z": round(auc_z_explore, 4),
+           "auc_fused_z": auc_z, "auc_naive_max_z": safe_auc(naive_z),
+           "auc_fused_raw": auc_raw,
+           "auc_explore_only_z": auc_z_explore,
            "mean_views": round(float(np.mean(nviews)), 1),
            "mean_ik_fail_explore": round(float(np.mean([r["ik_fail_explore"] for r in res])), 2),
            "n_ik_fail_sides": int(sum(len(r.get("ik_fail_sides", [])) for r in res)),
            "t_measured_pi": round(float(np.mean(t_meas)), 1),
-           "t_paper_model_pi": round(float(np.mean(t_model)), 1),
+           "t_paper_model_pi": round(float(np.mean(t_model)), 1) if a.paper_ik else None,
+           "t_checked_model_pi": None if a.paper_ik else round(float(np.mean(t_checked_ep)), 3),
+           "t_checked_plus_null_pi": None if a.paper_ik else round(float(np.mean(t_model)), 3),
+           "motion_limits": None if a.paper_ik else asdict(SO.motion.MotionLimits(joint_step_rad=a.joint_step_rad)),
            "timing_model": {"capture_s_per_view": T_CAPTURE, "inference_s_per_view": T_INFER,
                             "angular_speed_rad_s": ANG_SPEED},
            "t_breakdown_pi": {
-               "motion_explore": round(motion_explore / ANG_SPEED, 2),
+               "motion_explore": round(float(np.mean([r["motion_explore_s"] for r in res])), 2),
                "explore_wall": round(float(np.mean([r["t_explore_wall"] for r in res])), 1),
                "motion_refine": round(float(np.mean([r["motion_refine_s"] for r in res])), 2),
                "refine_wall": round(float(np.mean([r["t_refine_wall"] for r in res])), 1),
@@ -668,17 +720,14 @@ def main():
            "precompute_cached": pre is not None,
            "runtime_s": round(time.time() - t_start, 1),
            "per_instance": res}
-    if pmaps_ref:
-        P = np.concatenate([x.ravel() for x in pmaps_ref])
-        Y = np.concatenate([x.ravel() for x in gmaps_ref])
-        out["pix_ap_refine"] = round(float(average_precision_score(Y, P)), 4) if Y.sum() else None
-        out["n_refineviews_gtvis"] = len(pmaps_ref)
-    outp = f"{OUTD}/free_explore_{a.cls}" \
-        + ("_randk" if a.selmode == "randomk" else
-           ("_nulloffline" if a.nullmode == "offline" else "")) \
-        + (f"_smoke{a.limit}" if a.limit else "") + ".json"
-    json.dump(out, open(outp, "w"), indent=1)
-    print(json.dumps({k: v for k, v in out.items() if k != "per_instance"}, indent=1))
+    suffix = ("_randk" if a.selmode == "randomk" else "") + ("_nulloffline" if a.nullmode == "offline" else "")
+    suffix += "" if a.paper_ik else "_checked"
+    if budget != Budget(64, 128) or a.joint_step_rad != 0.04:
+        suffix += "_budget" + fingerprint(dict(**asdict(budget), step=a.joint_step_rad), [])[:10]
+    outp = OUTD / (f"free_explore_{a.cls}" + suffix + (f"_smoke{a.limit}" if a.limit else "") + ".json")
+    out.update(localization.finish(archive=outp.with_suffix(".npz")))
+    outp.write_text(json.dumps(out, indent=1, allow_nan=False))
+    print(json.dumps({k: v for k, v in out.items() if k != "per_instance"}, indent=1, allow_nan=False))
     print(f"saved {outp}", flush=True)
 
 
